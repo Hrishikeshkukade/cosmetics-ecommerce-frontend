@@ -6,18 +6,22 @@ import { chatApi } from '@/api/endpoints';
 import type { ChatMessage } from '@/api/types';
 import { WS_URL } from '@/lib/config';
 import { useAuth } from '@/lib/auth';
+import { getSession } from '@/lib/session';
 
 /** One authenticated STOMP connection; reconnects automatically. */
 function useStomp() {
   const { session } = useAuth();
-  const token = session?.token;
+  const signedIn = !!session;
   const [state, setState] = useState<{ client: Client | null; connected: boolean }>({ client: null, connected: false });
 
   useEffect(() => {
-    if (!token) return;
+    if (!signedIn) return;
     const client = new Client({
       webSocketFactory: () => new SockJS(WS_URL),
-      connectHeaders: { Authorization: `Bearer ${token}` },
+      // read at every (re)connect so a renewed access token is used
+      beforeConnect: () => {
+        client.connectHeaders = { Authorization: `Bearer ${getSession()?.token ?? ''}` };
+      },
       reconnectDelay: 5000,
       heartbeatIncoming: 10000,
       heartbeatOutgoing: 10000,
@@ -28,7 +32,7 @@ function useStomp() {
     return () => {
       void client.deactivate();
     };
-  }, [token]);
+  }, [signedIn]);
 
   return state;
 }

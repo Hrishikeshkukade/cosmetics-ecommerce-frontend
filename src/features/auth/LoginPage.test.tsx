@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakeToken, jsonResponse, renderApp } from '@/test/render';
+import { getSession } from '@/lib/session';
 import LoginPage from './LoginPage';
 
 const routes = [
@@ -50,6 +51,6 @@ describe('LoginPage', () => {
     renderApp(routes, '/login');
     await signInAs('admin', 'secret123');
     expect(await screen.findByText('Admin home')).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('ssd.session')!).user.role).toBe('ADMIN');
+    expect(getSession()?.user.role).toBe('ADMIN');
   });
 });

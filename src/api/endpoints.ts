@@ -1,8 +1,8 @@
-import { request, download } from '@/lib/http';
+import { request, download, type Query } from '@/lib/http';
 import type {
   AccountStatus, AdjustStockInput, AdminBusiness, AdminInput, AuthResponse, Batch, Brand, BrandPerformance,
   BusinessApplication, BusinessDetailsInput, BusinessStats, Category, ChatMessage, ChatRoom, CreateOrderInput,
-  DashboardStats, DiscountRule, DiscountRuleInput, ImportJob, ImportJobSummary, InventoryAlerts, InventorySummary,
+  AuditEntry, DashboardStats, DiscountRule, DiscountRuleInput, ImportJob, ImportJobSummary, InventoryAlerts, InventorySummary,
   MonthlyComparison, MovementFilter, Order, OrderStats, OrderStatus, OrderSummary,
   Page, PriceBreak, PriceTier, PriceTierInput, Product, ProductInput, ProductPricing, ProductSearch, ProductStock,
   ProfileInput, Quote, ReceiveStockInput, RegisterInput, ReviewAction, RevenueSummary, SalesTrend, StockMovement, TopProduct,
@@ -14,6 +14,10 @@ export const authApi = {
     request<AuthResponse>('/auth/login', { method: 'POST', body, skipAuthRedirect: true }),
   register: (body: RegisterInput) =>
     request<AuthResponse>('/auth/register', { method: 'POST', body, skipAuthRedirect: true }),
+  refresh: () => request<AuthResponse>('/auth/refresh', { method: 'POST', skipAuthRedirect: true }),
+  logout: () => request<void>('/auth/logout', { method: 'POST', skipAuthRedirect: true }),
+  verifyEmail: (token: string) => request<void>('/auth/verify-email', { method: 'POST', body: { token }, skipAuthRedirect: true }),
+  resendVerification: () => request<void>('/auth/resend-verification', { method: 'POST' }),
   profile: () => request<User>('/auth/profile'),
   updateProfile: (body: ProfileInput) => request<User>('/auth/profile', { method: 'PUT', body }),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
@@ -118,6 +122,11 @@ export const adminApi = {
   categoryDistribution: () => request<Record<string, number>>('/admin/analytics/category-distribution'),
   brandPerformance: () => request<BrandPerformance>('/admin/analytics/brand-performance'),
   orderStatusDistribution: () => request<Record<string, number>>('/admin/analytics/order-status-distribution'),
+};
+
+export const auditApi = {
+  search: (query: Query) => request<Page<AuditEntry>>('/admin/audit', { query }),
+  actions: () => request<string[]>('/admin/audit/actions'),
 };
 
 export const inventoryApi = {

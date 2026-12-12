@@ -6,6 +6,7 @@ import { qk, useProfile } from '@/api/queries';
 import type { ProfileInput, User } from '@/api/types';
 import { isIndianPhone, normalisePhone, useFormErrors } from '@/lib/forms';
 import { useToast } from '@/lib/toast';
+import { useAuth } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, VerificationBadge } from '@/components/ui/Display';
@@ -79,14 +80,14 @@ function ProfileCard({ user }: { user: User }) {
 interface PasswordForm { currentPassword: string; newPassword: string; confirm: string }
 
 function PasswordCard() {
-  const toast = useToast();
+  const { logout } = useAuth();
   const [form, setForm] = useState<PasswordForm>({ currentPassword: '', newPassword: '', confirm: '' });
   const { errors, setErrors, fromError, clear } = useFormErrors<PasswordForm>();
   const change = useMutation({
     mutationFn: authApi.changePassword,
     onSuccess: () => {
-      setForm({ currentPassword: '', newPassword: '', confirm: '' });
-      toast.success('Password changed');
+      // The server ended every sign-in of this account, so sign in again with the new password.
+      logout({ title: 'Password changed', description: 'Please sign in again with your new password.' });
     },
     onError: (e) => fromError(e, 'Password not changed.'),
   });

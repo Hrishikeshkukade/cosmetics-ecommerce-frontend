@@ -109,6 +109,8 @@ export interface User {
   role: Role;
   isActive: boolean;
   accountStatus: AccountStatus;
+  /** False until the person opens the link emailed to them. */
+  emailVerified?: boolean;
   createdAt?: string | null;
   /** Null for admins. */
   business?: Business | null;
@@ -573,4 +575,16 @@ export interface ProfileInput {
   firstName: string;
   lastName: string;
   phoneNumber?: string;
+}
+
+export interface AuditEntry {
+  id: number;
+  createdAt: string;
+  actor: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  details: Record<string, unknown> | null;
+  ipAddress: string | null;
+  requestId: string | null;
 }

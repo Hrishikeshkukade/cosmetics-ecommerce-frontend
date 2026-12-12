@@ -1,5 +1,5 @@
 import { API_BASE_URL } from './config';
-import { loadSession } from './session';
+import { getSession } from './session';
 
 /** Error contract of the backend: { status, error, message, path, requestId, fieldErrors }. */
 export class ApiError extends Error {
@@ -26,17 +26,18 @@ export function errorMessage(error: unknown, fallback = 'Something went wrong. P
 
 type TokenProvider = () => string | null;
 type UnauthorizedHandler = () => void;
+/** Gets a fresh access token from the refresh cookie; true when it worked. */
+type Refresher = () => Promise<boolean>;
 
-// Until AuthProvider takes over, read the saved session directly: child components'
-// effects run before the provider's, so the first requests after a page reload
-// (e.g. the profile) would otherwise go out without the token.
-let getToken: TokenProvider = () => loadSession()?.token ?? null;
+let getToken: TokenProvider = () => getSession()?.token ?? null;
 let onUnauthorized: UnauthorizedHandler = () => {};
+let refresher: Refresher | null = null;
 
 /** Wired by the AuthProvider so this module stays free of React. */
-export function configureHttp(options: { getToken: TokenProvider; onUnauthorized: UnauthorizedHandler }) {
+export function configureHttp(options: { getToken: TokenProvider; onUnauthorized: UnauthorizedHandler; refresh?: Refresher }) {
   getToken = options.getToken;
   onUnauthorized = options.onUnauthorized;
+  refresher = options.refresh ?? null;
 }
 
 export type Query = Record<string, string | number | boolean | undefined | null>;
@@ -48,6 +49,8 @@ interface RequestOptions {
   signal?: AbortSignal;
   /** Login/register answer 401 for wrong credentials: not an expired session. */
   skipAuthRedirect?: boolean;
+  /** Internal: set on the single retry after a token refresh. */
+  retried?: boolean;
 }
 
 export function buildUrl(path: string, query?: Query): string {
@@ -70,6 +73,8 @@ async function parseBody(response: Response): Promise<unknown> {
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
+  // The refresh/logout endpoints use the cookie; this header (which other websites cannot send) proves the call is ours.
+  if (path.startsWith('/auth/')) headers['X-Requested-With'] = 'ssd-web';
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -86,12 +91,17 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     headers,
     body,
     signal: options.signal,
+    credentials: 'include',
   });
 
   const data = await parseBody(response);
   if (response.ok) return data as T;
 
-  if (response.status === 401 && token && !options.skipAuthRedirect) onUnauthorized();
+  if (response.status === 401 && token && !options.skipAuthRedirect) {
+    // The 15-minute access token may simply have run out: try once to renew it.
+    if (refresher && !options.retried && (await refresher())) return request<T>(path, { ...options, retried: true });
+    onUnauthorized();
+  }
 
   const err = (data && typeof data === 'object' ? data : {}) as {
     error?: string;

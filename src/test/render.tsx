@@ -7,6 +7,7 @@ import { AuthProvider } from '@/lib/auth';
 import { CartProvider } from '@/features/cart/CartProvider';
 import { SavedProvider } from '@/features/account/SavedProvider';
 import { ConfirmProvider } from '@/components/ui/Overlay';
+import { setSession } from '@/lib/session';
 import type { Product } from '@/api/types';
 
 /** Renders routes inside every app provider, with a fresh query cache. */
@@ -55,7 +56,7 @@ export const fakeToken = (exp = Math.floor(Date.now() / 1000) + 3600) =>
   `x.${btoa(JSON.stringify({ sub: 'asha', exp })).replace(/=+$/, '')}.y`;
 
 export function signIn(role: 'ADMIN' | 'CUSTOMER' = 'CUSTOMER') {
-  localStorage.setItem('ssd.session', JSON.stringify({ token: fakeToken(), user: { id: 7, username: 'asha', email: 'asha@example.com', role } }));
+  setSession({ token: fakeToken(), user: { id: 7, username: 'asha', email: 'asha@example.com', role } });
 }
 
 export function jsonResponse(status: number, body: unknown) {

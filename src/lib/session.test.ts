@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeToken } from '@/test/render';
-import { isExpired, loadSession, tokenExpiry } from './session';
+import { getSession, hasSessionHint, isExpired, setSession, setSessionHint, tokenExpiry } from './session';
 
 describe('session', () => {
   it('reads the expiry from the token', () => {
@@ -8,16 +8,23 @@ describe('session', () => {
     expect(tokenExpiry('not-a-token')).toBeNull();
   });
 
-  it('drops an expired session on load', () => {
-    const past = Math.floor(Date.now() / 1000) - 10;
-    expect(isExpired(fakeToken(past))).toBe(true);
-    localStorage.setItem('ssd.session', JSON.stringify({ token: fakeToken(past), user: { id: 1, username: 'a', email: 'a@b.c', role: 'CUSTOMER' } }));
-    expect(loadSession()).toBeNull();
-    expect(localStorage.getItem('ssd.session')).toBeNull();
+  it('knows when a token has expired', () => {
+    expect(isExpired(fakeToken(Math.floor(Date.now() / 1000) - 10))).toBe(true);
+    expect(isExpired(fakeToken())).toBe(false);
   });
 
-  it('survives corrupt storage', () => {
-    localStorage.setItem('ssd.session', '{not json');
-    expect(loadSession()).toBeNull();
+  it('keeps the token in memory, never in storage', () => {
+    setSession({ token: fakeToken(), user: { id: 1, username: 'a', email: 'a@b.c', role: 'CUSTOMER' } });
+    expect(getSession()?.user.username).toBe('a');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('x.');
+  });
+
+  it('keeps only a harmless hint and removes the old stored token', () => {
+    localStorage.setItem('ssd.session', 'old token');
+    setSessionHint(true);
+    expect(hasSessionHint()).toBe(true);
+    expect(localStorage.getItem('ssd.session')).toBeNull();
+    setSessionHint(false);
+    expect(hasSessionHint()).toBe(false);
   });
 });

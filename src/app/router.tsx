@@ -47,6 +47,7 @@ export const router = createBrowserRouter([
           { path: '*', element: page(() => import('@/pages/NotFoundPage')) },
         ],
       },
+      { path: 'verify-email', element: page(() => import('@/features/auth/VerifyEmailPage')) },
       { path: 'login', element: guard(GuestOnly, page(() => import('@/features/auth/LoginPage'))) },
       { path: 'register', element: guard(GuestOnly, page(() => import('@/features/auth/RegisterPage'))) },
       { path: 'register/success', element: page(() => import('@/features/auth/RegisterSuccessPage')) },
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
           // old bookmarks
           { path: 'bulk-upload', element: <Navigate to="/admin/imports" replace /> },
           { path: 'support', element: page(() => import('@/features/admin/SupportPage')) },
+          { path: 'audit', element: page(() => import('@/features/admin/AuditPage')) },
           { path: 'team', element: page(() => import('@/features/admin/TeamPage')) },
           { path: '*', element: page(() => import('@/pages/NotFoundPage')) },
         ],

@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams, ScrollRestoration } from 'react-router';
 import { Heart, LayoutDashboard, LogOut, Mail, MapPin, Menu as MenuIcon, MessageCircle, Package, Phone, Search, ShoppingCart, User, UserRound } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
+import { authApi } from '@/api/endpoints';
 import { useAuth } from '@/lib/auth';
+import { errorMessage } from '@/lib/http';
+import { useToast } from '@/lib/toast';
 import { useCart } from '@/features/cart/CartProvider';
 import { useCategories, useProfile } from '@/api/queries';
 import { VERIFICATION_LABEL } from '@/lib/format';
@@ -28,6 +32,26 @@ function ApprovalNotice() {
       <p className="container-page py-2 text-sm">
         <span className="font-semibold">{VERIFICATION_LABEL[business.verificationStatus]}:</span> {message}{' '}
         <Link to="/account/business" className="font-semibold underline">View application</Link>
+      </p>
+    </div>
+  );
+}
+
+/** Customers who have not confirmed their email see a reminder with a "send again" button. */
+function EmailNotice() {
+  const { data: profile } = useProfile();
+  const toast = useToast();
+  const resend = useMutation({
+    mutationFn: authApi.resendVerification,
+    onSuccess: () => toast.success('Email sent', 'Check your inbox for the confirmation link.'),
+    onError: (e) => toast.error('Could not send the email', errorMessage(e)),
+  });
+  if (profile?.role !== 'CUSTOMER' || profile.emailVerified !== false) return null;
+  return (
+    <div className="border-t border-sky-200 bg-sky-50 text-sky-900">
+      <p className="container-page py-2 text-sm">
+        <span className="font-semibold">Confirm your email:</span> we sent a link to {profile.email}. Your business cannot be approved until it is confirmed.{' '}
+        <button type="button" onClick={() => resend.mutate()} disabled={resend.isPending} className="font-semibold underline disabled:opacity-60">Send it again</button>
       </p>
     </div>
   );
@@ -190,7 +214,7 @@ function Header() {
                 {isAdmin && <Link to="/admin" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-stone-100"><LayoutDashboard className="size-4" />Admin panel</Link>}
                 <Link to="/account/orders" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-stone-100"><Package className="size-4" />My orders</Link>
                 <Link to="/account" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-stone-100"><User className="size-4" />My account</Link>
-                <button type="button" onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"><LogOut className="size-4" />Sign out</button>
+                <button type="button" onClick={() => logout()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"><LogOut className="size-4" />Sign out</button>
               </>
             ) : (
               <div className="flex flex-col gap-2 px-3">
@@ -201,6 +225,7 @@ function Header() {
           </div>
         </nav>
       </Drawer>
+      <EmailNotice />
       <ApprovalNotice />
     </header>
   );

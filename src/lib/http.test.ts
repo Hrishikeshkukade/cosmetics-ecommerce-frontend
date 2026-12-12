@@ -27,6 +27,39 @@ describe('request', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
+  it('renews an expired access token once and repeats the request', async () => {
+    const onUnauthorized = vi.fn();
+    let token = 'old';
+    const refresh = vi.fn(async () => { token = 'new'; return true; });
+    configureHttp({ getToken: () => token, onUnauthorized, refresh });
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(401, { message: 'Expired' }))
+      .mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+    await expect(request('/orders/my-orders')).resolves.toEqual({ ok: true });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[1]![1]!.headers as Record<string, string>).Authorization).toBe('Bearer new');
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('signs out when the renewal fails, and never loops', async () => {
+    const onUnauthorized = vi.fn();
+    const refresh = vi.fn(async () => false);
+    configureHttp({ getToken: () => 'tok', onUnauthorized, refresh });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(401, { message: 'Expired' }));
+    await expect(request('/orders/my-orders')).rejects.toBeInstanceOf(ApiError);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends cookies and the proof header to the auth endpoints', async () => {
+    configureHttp({ getToken: () => null, onUnauthorized: () => {} });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(200, {}));
+    await request('/auth/refresh', { method: 'POST' });
+    const init = fetchMock.mock.calls[0]![1]!;
+    expect(init.credentials).toBe('include');
+    expect((init.headers as Record<string, string>)['X-Requested-With']).toBe('ssd-web');
+  });
+
   it('does not treat a wrong password as an expired session', async () => {
     const onUnauthorized = vi.fn();
     configureHttp({ getToken: () => 'tok', onUnauthorized });
