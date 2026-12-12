@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, X } from 'lucide-react';
 import { productService } from '../../services/productService';
+import { errorMessage } from '../../services/api';
 import { categoryService } from '../../services/categoryService';
 import { brandService } from '../../services/brandService';
 
@@ -60,7 +61,12 @@ const ProductManagement = () => {
       loadData();
     } catch (error) {
       console.error('Error saving product:', error);
-      alert('Failed to save product');
+      if (error.response?.status === 409) {
+        alert(errorMessage(error, 'This product was changed by someone else. Reload and try again.'));
+        loadData();
+      } else {
+        alert(errorMessage(error, 'Failed to save product'));
+      }
     }
   };
 
@@ -90,6 +96,8 @@ const ProductManagement = () => {
       weight: product.weight || '',
       ingredients: product.ingredients || '',
       isFeatured: product.isFeatured || false,
+      // sent back so the server can reject the save if someone else changed the product meanwhile
+      version: product.version,
     });
     setShowModal(true);
   };

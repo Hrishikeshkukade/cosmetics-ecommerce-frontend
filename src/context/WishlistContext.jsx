@@ -3,6 +3,16 @@ import { useAuth } from './AuthContext';
 
 const WishlistContext = createContext();
 
+const loadWishlist = (userId) => {
+  if (userId == null) return [];
+  try {
+    return JSON.parse(localStorage.getItem(`wishlist_${userId}`)) || [];
+  } catch {
+    return [];
+  }
+};
+
+// eslint-disable-next-line react-refresh/only-export-components -- hook lives next to its provider
 export const useWishlist = () => {
   const context = useContext(WishlistContext);
   if (!context) throw new Error('useWishlist must be used within WishlistProvider');
@@ -10,19 +20,17 @@ export const useWishlist = () => {
 };
 
 export const WishlistProvider = ({ children }) => {
-  const [wishlist, setWishlist] = useState([]);
   const { user } = useAuth();
+  const userId = user?.id ?? null;
 
-  useEffect(() => {
-    if (user) {
-      const saved = localStorage.getItem(`wishlist_${user.id}`);
-      if (saved) {
-        setWishlist(JSON.parse(saved));
-      }
-    } else {
-      setWishlist([]);
-    }
-  }, [user]);
+  // The wishlist belongs to the logged-in user: reload it when the user changes.
+  const [state, setState] = useState(() => ({ userId, items: loadWishlist(userId) }));
+  if (state.userId !== userId) {
+    setState({ userId, items: loadWishlist(userId) });
+  }
+  const wishlist = state.items;
+  const setWishlist = (update) =>
+    setState((prev) => ({ ...prev, items: typeof update === 'function' ? update(prev.items) : update }));
 
   useEffect(() => {
     if (user) {

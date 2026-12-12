@@ -1,5 +1,5 @@
 {
-  "name": "cosmetics-frontend",
+  "name": "shree-samarth-frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -18,9 +18,7 @@
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.11.0",
-    "socket.io-client": "^4.8.3",
-    "sockjs-client": "^1.6.1",
-    "vite-plugin-node-polyfills": "^0.24.0"
+    "sockjs-client": "^1.6.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 import { bulkUploadService } from '../../services/bulkUploadService';
+import { errorMessage } from '../../services/api';
 
 const BulkUpload = () => {
   const [selectedFile, setSelectedFile] = useState(null);
@@ -43,7 +44,7 @@ const BulkUpload = () => {
       document.getElementById('file-upload').value = '';
     } catch (error) {
       console.error('Error uploading file:', error);
-      alert('Failed to upload file: ' + (error.response?.data?.error || error.message));
+      alert('Failed to upload file: ' + errorMessage(error, error.message));
     } finally {
       setUploading(false);
     }

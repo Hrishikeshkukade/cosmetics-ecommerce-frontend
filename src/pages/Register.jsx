@@ -24,27 +24,19 @@ const Register = () => {
     setError('');
     setLoading(true);
 
-  const result = await register(formData);
-
-if (result.success) {
-  if (result.approvalRequired) {
-    navigate('/login'); 
-  } else {
-    navigate('/');
-  }
-} else {
-  setError(result.error);
-}
-    setFormData({
-      username: '',
-      email: '',
-      password: '',
-      firstName: '',
-      lastName: '',
-      phoneNumber: '',
-     
-    });
+    const result = await register(formData);
     setLoading(false);
+
+    if (!result.success) {
+      // keep what the user typed so they can correct it
+      setError(result.error);
+      return;
+    }
+    if (result.approvalRequired) {
+      navigate('/login', { state: { notice: result.message } });
+    } else {
+      navigate('/');
+    }
   };
 
   return (
@@ -56,7 +48,7 @@ if (result.success) {
           <div className="bg-white rounded-2xl shadow-xl p-8">
             <div className="text-center mb-8">
               <h2 className="text-3xl font-bold text-gray-900">Create Account</h2>
-              <p className="text-gray-600 mt-2">Join GlowBeauty today</p>
+              <p className="text-gray-600 mt-2">Register your business with Shree Samarth Distributors</p>
             </div>
 
             {error && (

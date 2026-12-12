@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { MessageCircle, Send } from 'lucide-react';
-import api from '../../services/api';
-import SockJS from 'sockjs-client';
-import { Stomp } from '@stomp/stompjs';
+// prebuilt browser bundle: small and needs no Node polyfills
+import SockJS from 'sockjs-client/dist/sockjs.min.js';
+import { Client } from '@stomp/stompjs';
+import api, { WS_URL, errorMessage } from '../../services/api';
 
 const ChatSupport = () => {
   const [chatRooms, setChatRooms] = useState([]);
@@ -10,83 +11,73 @@ const ChatSupport = () => {
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [connected, setConnected] = useState(false);
+  const [sendError, setSendError] = useState('');
   const messagesEndRef = useRef(null);
   const stompClient = useRef(null);
 
+  // One authenticated STOMP connection for the page; reconnects automatically.
   useEffect(() => {
-    loadChatRooms();
-    connectWebSocket();
-    
+    api.get('/chat/rooms')
+      .then((response) => setChatRooms(response.data))
+      .catch((error) => console.error('Failed to load chat rooms:', error));
+
+    const client = new Client({
+      webSocketFactory: () => new SockJS(WS_URL),
+      connectHeaders: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
+      reconnectDelay: 5000,
+      onConnect: () => setConnected(true),
+      onWebSocketClose: () => setConnected(false),
+      onStompError: (frame) => console.error('STOMP error:', frame.headers?.message),
+    });
+    client.activate();
+    stompClient.current = client;
+
     return () => {
-      if (stompClient.current) {
-        stompClient.current.disconnect();
-      }
+      client.deactivate();
     };
   }, []);
 
+  // Load history and listen for new messages of the selected room only.
   useEffect(() => {
-    if (selectedRoom) {
-      loadMessages(selectedRoom.id);
+    if (!selectedRoom) return undefined;
+    let cancelled = false;
+
+    api.get(`/chat/room/${selectedRoom.id}/messages`)
+      .then((response) => { if (!cancelled) setMessages(response.data); })
+      .catch((error) => console.error('Failed to load messages:', error));
+    api.post(`/chat/room/${selectedRoom.id}/read`).catch(() => {});
+
+    let subscription;
+    if (connected && stompClient.current?.connected) {
+      subscription = stompClient.current.subscribe(`/topic/messages/${selectedRoom.id}`, (frame) => {
+        const received = JSON.parse(frame.body);
+        setMessages((prev) => (prev.some((m) => m.id === received.id) ? prev : [...prev, received]));
+      });
     }
-  }, [selectedRoom]);
+
+    return () => {
+      cancelled = true;
+      subscription?.unsubscribe();
+    };
+  }, [selectedRoom, connected]);
 
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const connectWebSocket = () => {
-    const socket = new SockJS('http://localhost:8083/ws');
-    const stomp = Stomp.over(socket);
-    
-    stomp.connect({}, () => {
-      setConnected(true);
-    });
-    
-    stompClient.current = stomp;
-  };
-
-  const loadChatRooms = async () => {
+  // Messages are sent over REST; the server derives the sender from the JWT
+  // and broadcasts to the room topic.
+  const sendMessage = async () => {
+    const text = newMessage.trim();
+    if (!text || !selectedRoom) return;
+    setSendError('');
     try {
-      const response = await api.get('/chat/rooms');
-      setChatRooms(response.data);
+      const { data } = await api.post('/chat/send', { chatRoomId: selectedRoom.id, message: text });
+      setNewMessage('');
+      setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
     } catch (error) {
-      console.error('Failed to load chat rooms:', error);
+      setSendError(errorMessage(error, 'Message could not be sent'));
     }
-  };
-
-  const loadMessages = async (roomId) => {
-    try {
-      const response = await api.get(`/chat/room/${roomId}/messages`);
-      setMessages(response.data);
-      
-      if (stompClient.current && connected) {
-        stompClient.current.subscribe(`/topic/messages/${roomId}`, (message) => {
-          const receivedMessage = JSON.parse(message.body);
-          setMessages(prev => [...prev, receivedMessage]);
-        });
-      }
-    } catch (error) {
-      console.error('Failed to load messages:', error);
-    }
-  };
-
-  const sendMessage = () => {
-    if (!newMessage.trim() || !stompClient.current || !selectedRoom) return;
-
-    const message = {
-      chatRoomId: selectedRoom.id,
-      senderId: 1, // Admin ID
-      senderName: 'Support Team',
-      senderType: 'ADMIN',
-      message: newMessage,
-    };
-
-    stompClient.current.send('/api/chat/send', {}, JSON.stringify(message));
-    setNewMessage('');
-  };
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -97,6 +88,10 @@ const ChatSupport = () => {
           <h3 className="font-bold flex items-center gap-2">
             <MessageCircle className="h-5 w-5" />
             Active Chats ({chatRooms.length})
+            <span
+              title={connected ? 'Live' : 'Reconnecting...'}
+              className={`ml-auto w-2 h-2 rounded-full ${connected ? 'bg-green-300' : 'bg-yellow-300'}`}
+            />
           </h3>
         </div>
         <div className="flex-1 overflow-y-auto">
@@ -134,9 +129,9 @@ const ChatSupport = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {messages.map((msg, index) => (
+              {messages.map((msg) => (
                 <div
-                  key={index}
+                  key={msg.id}
                   className={`flex ${msg.senderType === 'ADMIN' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
@@ -157,12 +152,13 @@ const ChatSupport = () => {
             </div>
 
             <div className="p-4 border-t">
+              {sendError && <p className="text-sm text-red-600 mb-2">{sendError}</p>}
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                  onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
                   placeholder="Type your reply..."
                   className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-pink-500"
                 />

@@ -4,6 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'support@shreesamarthdistributors.com';
+const RETURNS_TEXT =
+  `For returns or damaged goods, email ${SUPPORT_EMAIL} with your order number and photos of the items. Our team will get back to you.`;
+
+let nextMessageId = 1;
+
 const ChatbotWidget = () => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -25,20 +31,6 @@ const ChatbotWidget = () => {
     { id: 'support', icon: HelpCircle, label: 'Customer Support', color: 'from-indigo-500 to-indigo-600' }
   ];
 
-  useEffect(() => {
-    if (isAuthenticated && isOpen && messages.length === 0) {
-      addBotMessage(`Hi ${user?.username || 'there'}! 👋 Welcome back! How can I help you today?`);
-    }
-  }, [isOpen, isAuthenticated]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   const extractOrderIdentifier = (input) => {
     if (!input) return null;
 
@@ -46,8 +38,10 @@ const ChatbotWidget = () => {
     const cleaned = input.trim().replace(/^#/, '');
 
     
-    if (cleaned.toUpperCase().startsWith('ORD')) {
-      return cleaned;
+    // order numbers: SSD-YYMMDD-XXXXXXXX (current) or ORD... (older orders)
+    const upper = cleaned.toUpperCase();
+    if (upper.startsWith('SSD-') || upper.startsWith('ORD')) {
+      return upper;
     }
 
     
@@ -60,7 +54,7 @@ const ChatbotWidget = () => {
     setIsTyping(true);
     setTimeout(() => {
       setMessages(prev => [...prev, {
-        id: Date.now(),
+        id: nextMessageId++,
         type: 'bot',
         messageType: type,
         text: text,
@@ -73,7 +67,7 @@ const ChatbotWidget = () => {
 
   const addUserMessage = (text) => {
     setMessages(prev => [...prev, {
-      id: Date.now(),
+      id: nextMessageId++,
       type: 'user',
       text: text,
       timestamp: new Date()
@@ -98,9 +92,9 @@ const ChatbotWidget = () => {
   const trackOrder = async (orderIdentifier) => {
     try {
      
-      const isOrderNumber = orderIdentifier.toString().includes('ORD') || isNaN(orderIdentifier);
+      const isOrderNumber = isNaN(orderIdentifier);
       const endpoint = isOrderNumber
-        ? `/orders/order-number/${orderIdentifier}`
+        ? `/orders/order-number/${encodeURIComponent(orderIdentifier)}`
         : `/orders/${orderIdentifier}`;
 
       const response = await api.get(endpoint);
@@ -129,7 +123,7 @@ const ChatbotWidget = () => {
       } else {
         addBotMessage(`No products found in ${category} category.`);
       }
-    } catch (error) {
+    } catch {
       addBotMessage("Sorry, I couldn't fetch products. Please try again.");
     }
   };
@@ -140,7 +134,7 @@ const ChatbotWidget = () => {
       if (response.data && response.data.length > 0) {
         addBotMessage("Choose a category to explore:", 'categories', response.data);
       }
-    } catch (error) {
+    } catch {
       addBotMessage("Sorry, I couldn't fetch categories.");
     }
   };
@@ -152,7 +146,7 @@ const ChatbotWidget = () => {
     switch (option.id) {
       case 'track':
         setWaitingFor('order');
-        addBotMessage("Please enter your order number (e.g., ORD1767010881241 or just the ID like 1, 2, 3...)");
+        addBotMessage("Please enter your order number (e.g. SSD-261212-AB23CD45)");
         break;
       case 'myorders':
         fetchMyOrders();
@@ -163,15 +157,15 @@ const ChatbotWidget = () => {
         setTimeout(() => setShowOptions(true), 1500);
         break;
       case 'offers':
-        addBotMessage("🎉 Today's Special Offers:\n\n• 50% OFF on Skincare\n• Buy 2 Get 1 Free on Lipsticks\n• Free Shipping on orders above ₹999\n• Extra 10% on first order\n\nUse code: BEAUTY50");
+        addBotMessage("Discounted prices are shown on each product. Browse the catalogue to see current offers.");
         setTimeout(() => setShowOptions(true), 1000);
         break;
       case 'returns':
-        addBotMessage("Our return policy:\n\n✓ 30-day return window\n✓ Free return shipping\n✓ Full refund\n\nTo initiate a return, provide your order number.");
-        setWaitingFor('return-order');
+        addBotMessage(RETURNS_TEXT);
+        setTimeout(() => setShowOptions(true), 1000);
         break;
       case 'support':
-        addBotMessage("Need human assistance?\n\n📧 support@cosmetics.com\n📞 +91-1234567890\n⏰ 9 AM - 9 PM\n\nOr continue chatting!");
+        addBotMessage(`Need human assistance?\n\n📧 ${SUPPORT_EMAIL}\n\nOr continue chatting!`);
         setTimeout(() => setShowOptions(true), 1000);
         break;
     }
@@ -193,23 +187,12 @@ const ChatbotWidget = () => {
         await trackOrder(orderIdentifier);
         setTimeout(() => setShowOptions(true), 1500);
       } else {
-        addBotMessage("Please enter a valid order number (e.g. ORD1767010881241 or 1, 2, 3)");
+        addBotMessage("Please enter a valid order number (e.g. SSD-261212-AB23CD45)");
       }
       return;
     }
 
-    if (waitingFor === 'return-order') {
-      const orderId = parseInt(userInput);
-      if (!isNaN(orderId)) {
-        setWaitingFor(null);
-        addBotMessage(`Return request initiated for order #${orderId}. Our team will contact you within 24 hours.`);
-        setTimeout(() => setShowOptions(true), 1000);
-      } else {
-        addBotMessage("Please enter a valid order number.");
-      }
-      return;
-    }
-
+    const lowerMsg = userInput.toLowerCase();
     const extracted = extractOrderIdentifier(userInput);
 
     if (extracted) {
@@ -225,16 +208,28 @@ const ChatbotWidget = () => {
       fetchCategories();
       setTimeout(() => setShowOptions(true), 1500);
     } else if (lowerMsg.includes('offer') || lowerMsg.includes('discount')) {
-      addBotMessage("🎉 Use code BEAUTY50 for 50% OFF! Check current offers for more deals.");
+      addBotMessage("Discounted prices are shown on each product. Browse the catalogue to see current offers.");
       setTimeout(() => setShowOptions(true), 1000);
     } else if (lowerMsg.includes('return') || lowerMsg.includes('refund')) {
-      addBotMessage("I can help with returns. Please provide your order number.");
-      setWaitingFor('return-order');
+      addBotMessage(RETURNS_TEXT);
+      setTimeout(() => setShowOptions(true), 1000);
     } else {
       addBotMessage("I can help you:\n• Track orders\n• View orders\n• Browse products\n• Check offers\n• Process returns");
       setTimeout(() => setShowOptions(true), 1000);
     }
   };
+
+  // greet once when a logged-in user first opens the chat
+  const openChat = () => {
+    setIsOpen(true);
+    if (messages.length === 0) {
+      addBotMessage(`Hi ${user?.username || 'there'}! 👋 Welcome back! How can I help you today?`);
+    }
+  };
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   const getOrderStatusBadge = (status) => {
     const config = {
@@ -388,7 +383,7 @@ const ChatbotWidget = () => {
               <MessageCircle className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-bold">Beauty Assistant</h3>
+              <h3 className="font-bold">Shree Samarth Assistant</h3>
               <p className="text-xs">Login Required</p>
             </div>
           </div>
@@ -401,7 +396,7 @@ const ChatbotWidget = () => {
             <LogIn className="h-10 w-10 text-pink-600" />
           </div>
           <h3 className="text-2xl font-bold mb-3">Login Required</h3>
-          <p className="text-gray-600 mb-6">Please login to access our AI assistant!</p>
+          <p className="text-gray-600 mb-6">Please log in to track orders and get help.</p>
           <button onClick={() => navigate('/login')} className="bg-gradient-to-r from-pink-600 to-rose-600 text-white px-6 py-3 rounded-full font-semibold hover:shadow-lg flex items-center gap-2">
             <LogIn className="h-5 w-5" />
             Login Now
@@ -416,7 +411,7 @@ const ChatbotWidget = () => {
 
   if (!isOpen) {
     return (
-      <button onClick={() => setIsOpen(true)} className="fixed bottom-6 right-6 w-16 h-16 bg-gradient-to-r from-pink-500 to-rose-500 rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-all z-50">
+      <button onClick={openChat} className="fixed bottom-6 right-6 w-16 h-16 bg-gradient-to-r from-pink-500 to-rose-500 rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-all z-50">
         <MessageCircle className="h-7 w-7 text-white" />
         <span className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full animate-pulse"></span>
       </button>
@@ -431,7 +426,7 @@ const ChatbotWidget = () => {
             <MessageCircle className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-bold">Beauty Assistant</h3>
+            <h3 className="font-bold">Shree Samarth Assistant</h3>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
               <span>Online - Here to help!</span>
@@ -502,7 +497,7 @@ const ChatbotWidget = () => {
                 type="text"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
+                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
                 placeholder={waitingFor ? "Type your answer..." : "Type your message..."}
                 className="flex-1 px-3 py-2 sm:px-4 sm:py-3 border rounded-full focus:outline-none focus:ring-2 focus:ring-pink-500"
               />
@@ -510,7 +505,7 @@ const ChatbotWidget = () => {
                 <Send className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-xs text-gray-400 text-center mt-2">Powered by AI • Real-time data</p>
+            <p className="text-xs text-gray-400 text-center mt-2">Automated assistant • Live order data</p>
           </div>
         </>
       )}

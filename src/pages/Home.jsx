@@ -24,14 +24,14 @@ const Home = () => {
       try {
         const productsData = await productService.getFeaturedProducts();
         setFeaturedProducts(productsData || []);
-      } catch (error) {
+      } catch {
         console.log('Featured products not available');
       }
 
       try {
         const categoriesData = await categoryService.getActiveCategories();
         setCategories(categoriesData || []);
-      } catch (error) {
+      } catch {
         console.log('Categories not available');
       }
 
@@ -246,10 +246,10 @@ const Home = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
             <div>
               <h3 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4 bg-gradient-to-r from-pink-400 to-rose-400 bg-clip-text text-transparent">
-                GlowBeauty
+                Shree Samarth Distributors
               </h3>
               <p className="text-gray-400 text-sm sm:text-base">
-                Your trusted cosmetics destination
+                Wholesale cosmetics and salon supplies for parlours and retailers
               </p>
             </div>
 
@@ -281,7 +281,7 @@ const Home = () => {
           </div>
 
           <div className="border-t border-gray-800 mt-6 sm:mt-8 pt-6 sm:pt-8 text-center text-gray-400 text-xs sm:text-sm">
-            <p>&copy; 2025 GlowBeauty. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} Shree Samarth Distributors. All rights reserved.</p>
           </div>
         </div>
       </footer>
