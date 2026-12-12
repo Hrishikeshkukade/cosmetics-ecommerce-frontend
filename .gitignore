@@ -26,3 +26,7 @@ dist-ssr
 
 # TypeScript build info
 *.tsbuildinfo
+
+e2e/**/*.png
+e2e/**/*.xlsx
+e2e/**/*.csv
