@@ -118,11 +118,11 @@ async function api(path, { method = 'GET', body, token } = {}) {
     await apage.getByRole('button', { name: 'Sign in' }).click();
     await apage.waitForURL(/\/admin/);
     await apage.goto(FE + '/admin/audit');
-    await apage.waitForSelector('text=ACCOUNT_LOCKED');
+    await apage.waitForSelector('tbody >> text=ACCOUNT_LOCKED');
     await apage.selectOption('select', 'ACCOUNT_LOCKED');
     await apage.waitForTimeout(800);
     assert((await apage.locator('tbody tr').count()) >= 1, 'no rows');
-    assert((await apage.locator('text=LOGIN_FAILED').count()) === 0, 'filter did not apply');
+    assert((await apage.locator('tbody >> text=LOGIN_FAILED').count()) === 0, 'filter did not apply');
     await apage.screenshot({ path: `${__dirname}/audit.png`, fullPage: true });
     await apage.close();
   });
