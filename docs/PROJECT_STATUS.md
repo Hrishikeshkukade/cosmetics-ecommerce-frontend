@@ -1,0 +1,37 @@
+# Frontend status
+
+The full project status, roadmap and owner to-do list live in the **backend repo**:
+`cosmetics-ecommerce-backend/docs/PROJECT_STATUS.md`. This file only lists what the frontend contains.
+**Update it (and the backend one) after every piece of work.**
+
+Last updated: after Phase 5 (orders, payments, credit, returns).
+
+## Areas
+| Area | Where | State |
+|---|---|---|
+| Storefront, cart, checkout | `src/features/catalog`, `cart`, `checkout` | Done. Checkout offers pay on delivery, credit account (when enabled) and the test gateway; sends an `Idempotency-Key`. |
+| Account | `src/features/account` | Orders (history, payment info, pay now/retry in test mode, GST invoice download, return request), business, saved, support, profile. |
+| Returns (customer) | `src/features/returns` | `/account/returns`, `/account/returns/:id` (cancel, reply to evidence request). |
+| Credit (customer) | `src/features/credit` | `/account/credit` (limit, outstanding, available, overdue, ledger). |
+| Admin | `src/features/admin` | Orders (new Packed / Out for delivery steps, history, invoice), returns (`ReturnsAdminPages.tsx`), credit (`CreditAdminPages.tsx`), products (GST % + HSN), businesses, pricing, inventory, imports, audit, team. |
+| Auth/session | `src/lib/session.ts`, `auth.tsx`, `http.ts` | Memory-only access token, silent refresh from the HttpOnly cookie. |
+
+## Commands
+```
+npm ci
+npm run lint && npx tsc -b --noEmit && npm test && npm run build     # 71 tests
+VITE_API_BASE_URL=http://localhost:8083/api npm run build && npx vite preview --port 5173
+NODE_PATH=$(npm root -g) node e2e/phase5/e2e.cjs     # also e2e/phase4, e2e/security (needs the backend stack, see e2e/README.md)
+```
+
+## Conventions
+- Never rely on frontend role checks; the server decides.
+- Server timestamps are UTC without zone: use `formatDateTime`; date-only values use `formatDay`/`formatDate`.
+- Order/payment/return labels live in `src/lib/format.ts` (must list every backend enum value; a unit test checks the order statuses).
+- Extra request headers go through `request(..., { headers })` (used for `Idempotency-Key`); the backend CORS list must allow any new header.
+- The cart is kept in `localStorage` and is cleared on sign-out only after the sign-in restore has finished (`ready`).
+
+## Open items
+- Real online payments (Razorpay) are not built; the "Pay online" option appears only when the backend test gateway is on.
+- Order and return emails/notifications: Phase 6.
+- Product import has no GST/HSN columns yet.

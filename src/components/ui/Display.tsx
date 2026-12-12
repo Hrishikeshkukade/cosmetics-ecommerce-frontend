@@ -43,9 +43,14 @@ const statusTone: Record<OrderStatus, Tone> = {
   PENDING: 'warning',
   CONFIRMED: 'info',
   PROCESSING: 'brand',
+  PACKED: 'brand',
   SHIPPED: 'accent',
+  OUT_FOR_DELIVERY: 'accent',
   DELIVERED: 'success',
   CANCELLED: 'danger',
+  RETURN_REQUESTED: 'warning',
+  RETURNED: 'info',
+  REFUNDED: 'neutral',
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {

@@ -11,8 +11,15 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
       </div>
     );
   }
-  const current = ORDER_FLOW.indexOf(status);
+  const afterDelivery = status === 'RETURN_REQUESTED' || status === 'RETURNED' || status === 'REFUNDED';
+  const current = afterDelivery ? ORDER_FLOW.length - 1 : ORDER_FLOW.indexOf(status);
   return (
+    <div className="space-y-4">
+    {afterDelivery && (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        {status === 'RETURN_REQUESTED' ? 'A return is in progress for this order.' : status === 'RETURNED' ? 'The returned goods were received.' : 'This order has been refunded.'}
+      </div>
+    )}
     <ol className="flex items-start" aria-label="Order progress">
       {ORDER_FLOW.map((step, i) => {
         const done = i <= current;
@@ -30,5 +37,6 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
         );
       })}
     </ol>
+    </div>
   );
 }

@@ -21,18 +21,19 @@ const CartContext = createContext<CartApi | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, dispatch] = useReducer(cartReducer, undefined, () => readJson<CartLine[]>(KEY, []));
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, ready } = useAuth();
 
   useEffect(() => writeJson(KEY, lines), [lines]);
 
   // A shared counter or tablet must not carry one buyer's cart to the next.
   useEffect(() => {
+    if (!ready) return; // a page reload restores the sign-in asynchronously: do not mistake that for a sign-out
     if (!isAuthenticated && readJson<boolean>('ssd.cart.owned', false)) {
       dispatch({ type: 'clear' });
       writeJson('ssd.cart.owned', null);
     }
     if (isAuthenticated) writeJson('ssd.cart.owned', true);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, ready]);
 
   const send = useCallback((action: CartAction) => dispatch(action), []);
 

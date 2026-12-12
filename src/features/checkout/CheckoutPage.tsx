@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Banknote, Lock, ShieldAlert } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Banknote, CreditCard, Landmark, Lock, ShieldAlert } from 'lucide-react';
 import { orderApi } from '@/api/endpoints';
 import { useProfile } from '@/api/queries';
-import type { CreateOrderInput, User } from '@/api/types';
+import type { CreateOrderInput, PaymentMethod, User } from '@/api/types';
 import { ApiError } from '@/lib/http';
 import { useToast } from '@/lib/toast';
 import { INDIAN_STATES, isEmail, isIndianPhone, isPincode, useFormErrors } from '@/lib/forms';
@@ -54,17 +54,33 @@ function validate(f: ShippingForm) {
   return e;
 }
 
+function PayOption({ value, current, onSelect, icon, title, text, disabled }: { value: PaymentMethod; current: PaymentMethod; onSelect: (m: PaymentMethod) => void; icon: ReactNode; title: string; text: string; disabled?: boolean }) {
+  const on = current === value;
+  return (
+    <label className={`flex items-start gap-3 rounded-xl border-2 p-4 ${disabled ? 'cursor-not-allowed opacity-60 border-stone-200' : on ? 'cursor-pointer border-brand-600 bg-brand-50/50' : 'cursor-pointer border-stone-200'}`}>
+      <input type="radio" name="payment" className="mt-1 accent-brand-700" checked={on} disabled={disabled} onChange={() => onSelect(value)} />
+      <span>
+        <span className="flex items-center gap-2 font-semibold text-stone-900">{icon}{title}</span>
+        <span className="mt-0.5 block text-sm text-stone-600">{text}</span>
+      </span>
+    </label>
+  );
+}
+
 function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => void }) {
   const cart = useCart();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const idempotencyKey = useRef(crypto.randomUUID()); // one key per checkout visit: a double click can never place two orders
+  const options = useQuery({ queryKey: ['orders', 'payment-options'], queryFn: orderApi.paymentOptions });
+  const [method, setMethod] = useState<PaymentMethod>('CASH_ON_DELIVERY');
   const [form, setForm] = useState<ShippingForm>(() => fromProfile(profile));
   const { errors, setErrors, fromError, clear } = useFormErrors<ShippingForm>();
   useFreshCart();
 
   const place = useMutation({
-    mutationFn: (body: CreateOrderInput) => orderApi.create(body),
+    mutationFn: (body: CreateOrderInput) => orderApi.create(body, idempotencyKey.current),
     onSuccess: (order) => {
       onPlaced(); // the cart is about to empty: do not bounce back to the cart page
       cart.clear();
@@ -104,7 +120,7 @@ function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => v
     }
     place.mutate({
       items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
-      paymentMethod: 'CASH_ON_DELIVERY',
+      paymentMethod: method,
       customerName: form.customerName.trim(),
       customerPhone: form.customerPhone.replace(/\s/g, ''),
       customerEmail: form.customerEmail.trim() || undefined,
@@ -117,6 +133,7 @@ function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => v
     });
   };
 
+  const credit = options.data?.credit ?? null;
   const priced = useCartPricing();
   const blocked = priced.lines.some((l) => l.stock <= 0 || l.quantity > l.stock || l.belowMinimum);
 
@@ -168,14 +185,19 @@ function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => v
 
         <Card className="p-5 sm:p-6">
           <h2 className="text-lg font-semibold">Payment</h2>
-          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border-2 border-brand-600 bg-brand-50/50 p-4">
-            <input type="radio" name="payment" defaultChecked className="mt-1 accent-brand-700" />
-            <span>
-              <span className="flex items-center gap-2 font-semibold text-stone-900"><Banknote className="size-5 text-brand-700" />Pay on delivery</span>
-              <span className="mt-0.5 block text-sm text-stone-600">Pay by cash or UPI when your order is delivered.</span>
-            </span>
-          </label>
-          <p className="mt-3 text-sm text-stone-500">Online payment will be available soon.</p>
+          <div className="mt-4 space-y-3" role="radiogroup" aria-label="Payment method">
+            <PayOption value="CASH_ON_DELIVERY" current={method} onSelect={setMethod} icon={<Banknote className="size-5 text-brand-700" />} title="Pay on delivery" text="Pay by cash or UPI when your order is delivered." />
+            {credit && (
+              <PayOption
+                value="CREDIT_ACCOUNT" current={method} onSelect={setMethod} icon={<Landmark className="size-5 text-brand-700" />} title="Pay later with your credit account"
+                disabled={credit.available < priced.subtotal}
+                text={`Available credit ${formatPrice(credit.available)} · payment due ${credit.paymentTermsDays} days after the order.${credit.available < priced.subtotal ? ' Not enough credit for this order.' : ''}`}
+              />
+            )}
+            {options.data?.online && (
+              <PayOption value="UPI" current={method} onSelect={setMethod} icon={<CreditCard className="size-5 text-brand-700" />} title="Pay online (test gateway)" text="Test mode only: you choose success or failure on the next page. No real money moves." />
+            )}
+          </div>
         </Card>
       </div>
 

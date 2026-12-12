@@ -1,25 +1,31 @@
 import { Link, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Mail, MapPin, Phone, User } from 'lucide-react';
+import { ArrowLeft, FileText, Mail, MapPin, Phone, User } from 'lucide-react';
 import { adminApi, orderApi } from '@/api/endpoints';
 import type { OrderStatus } from '@/api/types';
 import { errorMessage } from '@/lib/http';
 import { useToast } from '@/lib/toast';
-import { formatDateTime, formatPrice, ORDER_NEXT_STATUS, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/format';
+import { formatDate, formatDateTime, formatPrice, ORDER_NEXT_STATUS, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardHeader, OrderStatusBadge, Table } from '@/components/ui/Display';
 import { ProductImage } from '@/components/ui/Controls';
 import { ErrorState, PageSpinner } from '@/components/ui/Feedback';
 import { useConfirm } from '@/components/ui/Overlay';
 import { OrderTimeline } from '@/components/product/OrderTimeline';
+import { StatusHistory } from '@/components/product/StatusHistory';
 
 const ACTION_LABEL: Record<OrderStatus, string> = {
   PENDING: 'Mark pending',
   CONFIRMED: 'Confirm order',
   PROCESSING: 'Start packing',
+  PACKED: 'Mark packed',
   SHIPPED: 'Mark shipped',
+  OUT_FOR_DELIVERY: 'Out for delivery',
   DELIVERED: 'Mark delivered',
   CANCELLED: 'Cancel order',
+  RETURN_REQUESTED: 'Return requested',
+  RETURNED: 'Returned',
+  REFUNDED: 'Refunded',
 };
 
 export default function AdminOrderDetailPage() {
@@ -124,7 +130,15 @@ export default function AdminOrderDetailPage() {
               <span>{PAYMENT_METHOD_LABEL[o.paymentMethod]}</span>
               <Badge tone={o.paymentStatus === 'PAID' ? 'success' : 'neutral'}>{PAYMENT_STATUS_LABEL[o.paymentStatus]}</Badge>
             </div>
+            {o.paymentDueDate && <p className="mt-2 text-sm text-stone-600">Payment due {formatDate(o.paymentDueDate)}</p>}
+            {o.paymentReference && <p className="mt-1 truncate font-mono text-xs text-stone-500">{o.paymentReference}</p>}
+            {o.status !== 'CANCELLED' && (
+              <Button variant="outline" size="sm" className="mt-4 w-full" icon={<FileText className="size-4" />} onClick={() => orderApi.invoice(o.id, o.orderNumber).catch((e) => toast.error('Invoice not available', errorMessage(e)))}>
+                Download GST invoice
+              </Button>
+            )}
           </Card>
+          {!!o.history?.length && <Card className="p-5"><h3 className="mb-3 font-semibold">History</h3><StatusHistory history={o.history} /></Card>}
           {o.notes && (
             <Card className="p-5">
               <h3 className="font-semibold">Customer notes</h3>

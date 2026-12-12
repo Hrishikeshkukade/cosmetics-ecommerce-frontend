@@ -47,6 +47,8 @@ interface RequestOptions {
   body?: unknown;
   query?: Query;
   signal?: AbortSignal;
+  /** Extra request headers (e.g. Idempotency-Key). */
+  headers?: Record<string, string>;
   /** Login/register answer 401 for wrong credentials: not an expired session. */
   skipAuthRedirect?: boolean;
   /** Internal: set on the single retry after a token refresh. */
@@ -72,7 +74,7 @@ async function parseBody(response: Response): Promise<unknown> {
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   // The refresh/logout endpoints use the cookie; this header (which other websites cannot send) proves the call is ours.
   if (path.startsWith('/auth/')) headers['X-Requested-With'] = 'ssd-web';
   const token = getToken();

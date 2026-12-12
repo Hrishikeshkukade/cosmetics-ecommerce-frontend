@@ -7,3 +7,12 @@ and `docs/PROJECT_STATUS.md`. Read them first.
 Checks before committing: `npm run lint && npx tsc -b --noEmit && npm test && npm run build`.
 Browser walkthroughs: `e2e/README.md`. Server roles are authoritative; never rely on frontend role checks.
 Server timestamps are UTC without a zone (see `src/lib/format.ts`); date-only values use `formatDay`.
+
+**Keep `CLAUDE.md` and `docs/PROJECT_STATUS.md` current in BOTH repos, every time.** After every
+piece of work (not only at the end of a phase): update the status table, open items, known facts and
+commands, in the backend repo AND the frontend repo (frontend `CLAUDE.md` points to the backend docs
+but must still reflect new commands, folders and conventions). Commit and push both repos together.
+
+Frontend status file: `docs/PROJECT_STATUS.md` (this repo). Overall status: backend `docs/PROJECT_STATUS.md`.
+
+Status of this repo's areas (Phase 5 added: checkout payment choice, order history/invoice/returns, credit and returns pages for customer and admin, GST/HSN on the product form; e2e in `e2e/phase5`): auth/session (Phase 2, memory token + silent refresh), admin audit page, e2e walkthroughs in `e2e/phase4`, `e2e/security`, `e2e/phase5`.

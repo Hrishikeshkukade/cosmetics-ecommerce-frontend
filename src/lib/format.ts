@@ -1,4 +1,4 @@
-import type { AccountStatus, BusinessType, OrderStatus, PaymentMethod, PaymentStatus } from '@/api/types';
+import type { AccountStatus, BusinessType, OrderStatus, PaymentMethod, PaymentStatus, ReturnReason, ReturnStatus } from '@/api/types';
 
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 const inrPaise = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -53,9 +53,14 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING: 'Pending',
   CONFIRMED: 'Confirmed',
   PROCESSING: 'Packing',
+  PACKED: 'Packed',
   SHIPPED: 'Shipped',
+  OUT_FOR_DELIVERY: 'Out for delivery',
   DELIVERED: 'Delivered',
   CANCELLED: 'Cancelled',
+  RETURN_REQUESTED: 'Return requested',
+  RETURNED: 'Returned',
+  REFUNDED: 'Refunded',
 };
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
@@ -64,6 +69,7 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   DEBIT_CARD: 'Debit card',
   UPI: 'UPI',
   NET_BANKING: 'Net banking',
+  CREDIT_ACCOUNT: 'Credit account',
 };
 
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
@@ -71,21 +77,47 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   PAID: 'Paid',
   FAILED: 'Failed',
   REFUNDED: 'Refunded',
+  ON_CREDIT: 'On credit',
+  PARTIALLY_REFUNDED: 'Partly refunded',
 };
 
-/** Mirrors OrderStatus.allowedNext() in the backend. */
+/** Mirrors OrderStatus.allowedNext() in the backend, minus the system-only return statuses. */
 export const ORDER_NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'CANCELLED'],
-  CONFIRMED: ['PROCESSING', 'SHIPPED', 'CANCELLED'],
-  PROCESSING: ['SHIPPED', 'CANCELLED'],
-  SHIPPED: ['DELIVERED'],
+  PENDING: ['CONFIRMED', 'PROCESSING', 'CANCELLED'],
+  CONFIRMED: ['PROCESSING', 'CANCELLED'],
+  PROCESSING: ['PACKED', 'CANCELLED'],
+  PACKED: ['SHIPPED', 'CANCELLED'],
+  SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERED'],
+  OUT_FOR_DELIVERY: ['DELIVERED'],
   DELIVERED: [],
   CANCELLED: [],
+  RETURN_REQUESTED: [],
+  RETURNED: [],
+  REFUNDED: [],
 };
 
-export const ORDER_FLOW: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
+export const ORDER_FLOW: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 export const canCustomerCancel = (status: OrderStatus) => status === 'PENDING' || status === 'CONFIRMED';
+
+export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
+  REQUESTED: 'Requested',
+  EVIDENCE_REQUESTED: 'Photos / details needed',
+  APPROVED: 'Approved: send goods back',
+  REJECTED: 'Rejected',
+  RECEIVED: 'Goods received',
+  REFUNDED: 'Refunded',
+  CANCELLED: 'Cancelled',
+};
+
+export const RETURN_REASON_LABEL: Record<ReturnReason, string> = {
+  DAMAGED_PRODUCT: 'Damaged product',
+  WRONG_PRODUCT: 'Wrong product sent',
+  EXPIRED_PRODUCT: 'Expired product',
+  MISSING_ITEM: 'Item missing',
+  DEFECTIVE_PRODUCT: 'Defective product',
+  OTHER: 'Other',
+};
 
 export const VERIFICATION_LABEL: Record<AccountStatus, string> = {
   PENDING: 'Waiting for review',

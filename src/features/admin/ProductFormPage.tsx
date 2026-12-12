@@ -33,6 +33,8 @@ interface FormState {
   size: string;
   weight: string;
   ingredients: string;
+  gstPercent: string;
+  hsnCode: string;
   isFeatured: boolean;
 }
 
@@ -50,6 +52,8 @@ const toForm = (p?: Product): FormState => ({
   size: p?.size ?? '',
   weight: p?.weight ?? '',
   ingredients: p?.ingredients ?? '',
+  gstPercent: String(p?.gstPercent ?? 18),
+  hsnCode: p?.hsnCode ?? '',
   isFeatured: p?.isFeatured ?? false,
 });
 
@@ -188,6 +192,8 @@ function ProductForm({ product, breaks }: { product?: Product; breaks: PriceBrea
       size: form.size.trim() || undefined,
       weight: form.weight.trim() || undefined,
       ingredients: form.ingredients.trim() || undefined,
+      gstPercent: Number(form.gstPercent),
+      hsnCode: form.hsnCode.trim() || undefined,
       isFeatured: form.isFeatured,
       version: product?.version,
     });
@@ -230,6 +236,8 @@ function ProductForm({ product, breaks }: { product?: Product; breaks: PriceBrea
             </Field>
             <Field label="Size" hint="e.g. 1 L, 500 ml, Pack of 12">{(p) => <Input {...p} value={form.size} onChange={update('size')} />}</Field>
             <Field label="Weight" hint="e.g. 1.05 kg">{(p) => <Input {...p} value={form.weight} onChange={update('weight')} />}</Field>
+            <Field label="GST %" hint="Prices include GST; the invoice splits it out. Usually 18." error={errors.gstPercent}>{(p) => <Input {...p} type="number" min={0} max={28} step="0.01" value={form.gstPercent} onChange={update('gstPercent')} />}</Field>
+            <Field label="HSN code" hint="Printed on the invoice." error={errors.hsnCode}>{(p) => <Input {...p} maxLength={10} value={form.hsnCode} onChange={update('hsnCode')} />}</Field>
             <Field label="Ingredients" className="sm:col-span-2" error={errors.ingredients}>
               {(p) => <Textarea {...p} rows={3} maxLength={2000} value={form.ingredients} onChange={update('ingredients')} />}
             </Field>

@@ -16,7 +16,7 @@ describe('format', () => {
   });
 
   it('mirrors the backend order rules', () => {
-    expect(ORDER_NEXT_STATUS.SHIPPED).toEqual(['DELIVERED']);
+    expect(ORDER_NEXT_STATUS.SHIPPED).toEqual(['OUT_FOR_DELIVERY', 'DELIVERED']);
     expect(ORDER_NEXT_STATUS.DELIVERED).toEqual([]);
     expect(canCustomerCancel('CONFIRMED')).toBe(true);
     expect(canCustomerCancel('SHIPPED')).toBe(false);

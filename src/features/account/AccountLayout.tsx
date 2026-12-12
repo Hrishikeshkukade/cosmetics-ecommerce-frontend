@@ -1,11 +1,13 @@
 import { NavLink, Outlet } from 'react-router';
-import { Heart, MessageCircle, Package, Store, UserRound } from 'lucide-react';
+import { Heart, Landmark, MessageCircle, Package, Store, Undo2, UserRound } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 
 const LINKS = [
   { to: '/account/business', label: 'My business', icon: Store, customerOnly: true },
   { to: '/account/orders', label: 'Orders', icon: Package },
+  { to: '/account/returns', label: 'Returns', icon: Undo2, customerOnly: true },
+  { to: '/account/credit', label: 'Credit account', icon: Landmark, customerOnly: true },
   { to: '/account/saved', label: 'Saved items', icon: Heart },
   { to: '/account/support', label: 'Support chat', icon: MessageCircle },
   { to: '/account', label: 'Profile & security', icon: UserRound, end: true },

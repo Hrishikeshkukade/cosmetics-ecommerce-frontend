@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BadgePercent, BarChart3, Boxes, ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu as MenuIcon, MessageCircle, Package, ScrollText, ShieldCheck, ShoppingBag, Store, Tags, Upload } from 'lucide-react';
+import { BadgePercent, BarChart3, Boxes, ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu as MenuIcon, MessageCircle, Package, ScrollText, ShieldCheck, ShoppingBag, Store, Tags, Undo2, Upload, Landmark } from 'lucide-react';
 import { chatApi, inventoryApi } from '@/api/endpoints';
 import { useBusinessStats } from './businessStats';
 import { useAuth } from '@/lib/auth';
@@ -24,6 +24,8 @@ function useNav(): { title: string; items: Item[] }[] {
     ] },
     { title: 'Sales', items: [
       { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+      { to: '/admin/returns', label: 'Returns', icon: Undo2 },
+      { to: '/admin/credit', label: 'Credit accounts', icon: Landmark },
       { to: '/admin/businesses', label: 'Businesses', icon: Store, badge: stats.data?.PENDING },
       { to: '/admin/support', label: 'Support chat', icon: MessageCircle, badge: unread },
     ] },

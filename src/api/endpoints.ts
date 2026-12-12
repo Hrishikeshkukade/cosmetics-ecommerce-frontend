@@ -6,7 +6,7 @@ import type {
   MonthlyComparison, MovementFilter, Order, OrderStats, OrderStatus, OrderSummary,
   Page, PriceBreak, PriceTier, PriceTierInput, Product, ProductInput, ProductPricing, ProductSearch, ProductStock,
   ProfileInput, Quote, ReceiveStockInput, RegisterInput, ReviewAction, RevenueSummary, SalesTrend, StockMovement, TopProduct,
-  User,
+  User, CreateReturnInput, CreditAccountView, CreditSummary, PaymentOptions, ReturnRequest, ReturnStatus,
 } from './types';
 
 export const authApi = {
@@ -47,11 +47,17 @@ export const catalogApi = {
 };
 
 export const orderApi = {
-  create: (body: CreateOrderInput) => request<Order>('/orders', { method: 'POST', body }),
+  create: (body: CreateOrderInput, idempotencyKey?: string) =>
+    request<Order>('/orders', { method: 'POST', body, headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined }),
+  paymentOptions: () => request<PaymentOptions>('/orders/payment-options'),
+  payTest: (id: number, outcome: 'SUCCESS' | 'FAILURE') =>
+    request<Order>(`/orders/${id}/payment/sandbox`, { method: 'POST', body: { outcome } }),
+  retryPayment: (id: number) => request<Order>(`/orders/${id}/payment/retry`, { method: 'POST' }),
+  invoice: (id: number, orderNumber: string) => download(`/orders/${id}/invoice`, `invoice-${orderNumber}.pdf`),
   mine: (page = 0, size = 10) => request<Page<Order>>('/orders/my-orders', { query: { page, size } }),
   get: (id: number) => request<Order>(`/orders/${id}`),
   byNumber: (orderNumber: string) => request<Order>(`/orders/order-number/${encodeURIComponent(orderNumber)}`),
-  cancel: (id: number) => request<Order>(`/orders/${id}/cancel`, { method: 'PUT' }),
+  cancel: (id: number, reason?: string) => request<Order>(`/orders/${id}/cancel`, { method: 'PUT', body: { reason: reason || null } }),
 };
 
 export const chatApi = {
@@ -83,8 +89,24 @@ export const adminApi = {
       ? request<Page<Order>>(`/admin/orders/status/${status}`, { query: { page, size } })
       : request<Page<Order>>('/admin/orders', { query: { page, size } }),
   recentOrders: () => request<OrderSummary[]>('/admin/orders/recent'),
-  updateOrderStatus: (id: number, status: OrderStatus) =>
-    request<Order>(`/admin/orders/${id}/status`, { method: 'PUT', body: { status } }),
+  updateOrderStatus: (id: number, status: OrderStatus, reason?: string) =>
+    request<Order>(`/admin/orders/${id}/status`, { method: 'PUT', body: { status, reason: reason || null } }),
+  // credit
+  creditList: () => request<CreditSummary[]>('/admin/credit'),
+  credit: (businessId: number, page = 0) => request<CreditAccountView>(`/admin/credit/${businessId}`, { query: { page } }),
+  setCredit: (businessId: number, body: { creditLimit: number; paymentTermsDays: number; enabled: boolean }) =>
+    request<CreditSummary>(`/admin/credit/${businessId}`, { method: 'PUT', body }),
+  recordCreditPayment: (businessId: number, amount: number, note?: string) =>
+    request<CreditSummary>(`/admin/credit/${businessId}/payments`, { method: 'POST', body: { amount, note: note || null } }),
+  // returns
+  returns: (status?: ReturnStatus, page = 0) => request<Page<ReturnRequest>>('/admin/returns', { query: { status, page } }),
+  returnById: (id: number) => request<ReturnRequest>(`/admin/returns/${id}`),
+  returnAction: (id: number, action: 'request-evidence' | 'approve' | 'reject', note?: string) =>
+    request<ReturnRequest>(`/admin/returns/${id}/${action}`, { method: 'POST', body: { note: note || null } }),
+  receiveReturn: (id: number, items: { returnItemId: number; restock: boolean; expiryDate?: string }[]) =>
+    request<ReturnRequest>(`/admin/returns/${id}/receive`, { method: 'POST', body: { items } }),
+  refundReturn: (id: number, amount?: number, note?: string) =>
+    request<ReturnRequest>(`/admin/returns/${id}/refund`, { method: 'POST', body: { amount: amount ?? null, note: note || null } }),
   orderStats: () => request<OrderStats>('/admin/stats/orders'),
   // businesses
   businesses: (params: { status?: AccountStatus; q?: string; page?: number; size?: number }) =>
@@ -154,4 +176,13 @@ export const importApi = {
   cancel: (id: number) => request<ImportJob>(`/admin/imports/${id}/cancel`, { method: 'POST' }),
   problems: (id: number, fileName: string) =>
     download(`/admin/imports/${id}/problems.csv`, `${fileName.replace(/\.xlsx$/i, '')}-problems.csv`),
+};
+
+export const customerApi = {
+  credit: (page = 0) => request<CreditAccountView>('/credit/my', { query: { page } }),
+  returns: (page = 0) => request<Page<ReturnRequest>>('/returns/my', { query: { page } }),
+  returnById: (id: number) => request<ReturnRequest>(`/returns/${id}`),
+  createReturn: (body: CreateReturnInput) => request<ReturnRequest>('/returns', { method: 'POST', body }),
+  cancelReturn: (id: number) => request<ReturnRequest>(`/returns/${id}/cancel`, { method: 'POST' }),
+  respondReturn: (id: number, note: string) => request<ReturnRequest>(`/returns/${id}/respond`, { method: 'POST', body: { note } }),
 };

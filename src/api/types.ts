@@ -152,6 +152,8 @@ export interface Product {
   size?: string | null;
   weight?: string | null;
   ingredients?: string | null;
+  gstPercent?: number | null;
+  hsnCode?: string | null;
   isActive: boolean;
   isFeatured: boolean;
   viewCount: number;
@@ -160,6 +162,8 @@ export interface Product {
 }
 
 export interface ProductInput {
+  gstPercent?: number | null;
+  hsnCode?: string;
   name: string;
   description?: string;
   price: number;
@@ -193,9 +197,11 @@ export interface ProductSearch {
   size?: number;
 }
 
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
-export type PaymentMethod = 'CASH_ON_DELIVERY' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'UPI' | 'NET_BANKING';
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type OrderStatus =
+  | 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'PACKED' | 'SHIPPED' | 'OUT_FOR_DELIVERY' | 'DELIVERED'
+  | 'CANCELLED' | 'RETURN_REQUESTED' | 'RETURNED' | 'REFUNDED';
+export type PaymentMethod = 'CASH_ON_DELIVERY' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'UPI' | 'NET_BANKING' | 'CREDIT_ACCOUNT';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'ON_CREDIT' | 'PARTIALLY_REFUNDED';
 
 export interface OrderItem {
   id: number;
@@ -205,6 +211,7 @@ export interface OrderItem {
   quantity: number;
   price: number;
   subtotal: number;
+  gstPercent?: number | null;
 }
 
 export interface Order {
@@ -228,6 +235,17 @@ export interface Order {
   notes?: string | null;
   createdAt: string;
   updatedAt?: string | null;
+  paymentDueDate?: string | null;
+  paymentReference?: string | null;
+  history?: OrderHistoryEntry[] | null;
+}
+
+export interface OrderHistoryEntry {
+  from?: string | null;
+  to: OrderStatus;
+  changedBy?: string | null;
+  reason?: string | null;
+  at: string;
 }
 
 export interface CreateOrderInput {
@@ -587,4 +605,83 @@ export interface AuditEntry {
   details: Record<string, unknown> | null;
   ipAddress: string | null;
   requestId: string | null;
+}
+
+export interface PaymentOptions {
+  cashOnDelivery: boolean;
+  online: boolean;
+  credit: CreditSummary | null;
+}
+
+export interface CreditSummary {
+  businessId: number;
+  businessName: string;
+  enabled: boolean;
+  creditLimit: number;
+  outstanding: number;
+  available: number;
+  overdue: number;
+  paymentTermsDays: number;
+}
+
+export interface CreditTransaction {
+  id: number;
+  type: 'CHARGE' | 'PAYMENT' | 'REFUND' | 'ADJUSTMENT';
+  amount: number;
+  orderNumber?: string | null;
+  dueDate?: string | null;
+  note?: string | null;
+  createdBy?: string | null;
+  createdAt: string;
+}
+
+export interface CreditAccountView {
+  summary: CreditSummary;
+  transactions: Page<CreditTransaction>;
+}
+
+export type ReturnReason = 'DAMAGED_PRODUCT' | 'WRONG_PRODUCT' | 'EXPIRED_PRODUCT' | 'MISSING_ITEM' | 'DEFECTIVE_PRODUCT' | 'OTHER';
+export type ReturnStatus = 'REQUESTED' | 'EVIDENCE_REQUESTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED' | 'REFUNDED' | 'CANCELLED';
+
+export interface ReturnItem {
+  id: number;
+  orderItemId: number;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  restock: boolean;
+}
+
+export interface ReturnStep {
+  from?: string | null;
+  to: ReturnStatus;
+  changedBy?: string | null;
+  note?: string | null;
+  at: string;
+}
+
+export interface ReturnRequest {
+  id: number;
+  returnNumber: string;
+  orderId: number;
+  orderNumber: string;
+  customer: string;
+  status: ReturnStatus;
+  reason: ReturnReason;
+  description?: string | null;
+  adminNote?: string | null;
+  maxRefund: number;
+  refundAmount?: number | null;
+  refundMethod?: string | null;
+  items: ReturnItem[];
+  history?: ReturnStep[] | null;
+  createdAt: string;
+  updatedAt?: string | null;
+}
+
+export interface CreateReturnInput {
+  orderId: number;
+  reason: ReturnReason;
+  description?: string;
+  items: { orderItemId: number; quantity: number }[];
 }

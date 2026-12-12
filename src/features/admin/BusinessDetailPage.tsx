@@ -182,6 +182,7 @@ function TierCard({ data }: { data: AdminBusiness }) {
           Save tier
         </Button>
         <Link to="/admin/pricing" className="block text-center text-xs font-medium text-brand-700 hover:underline">Manage tiers and discounts</Link>
+        <Link to={`/admin/credit/${data.business.id}`} className="block text-center text-xs font-medium text-brand-700 hover:underline">Credit account &amp; limit</Link>
       </div>
     </Card>
   );
