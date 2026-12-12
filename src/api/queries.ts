@@ -11,6 +11,10 @@ export const qk = {
   featured: ['products', 'featured'] as const,
   topSelling: ['products', 'top'] as const,
   profile: ['me'] as const,
+  myBusiness: ['me', 'business'] as const,
+  // Prices depend on who is asking (tier, approval), so the buyer is part of the key.
+  quote: (buyer: string, items: { productId: number; quantity: number }[]) => ['pricing', buyer, 'quote', items] as const,
+  productPricing: (buyer: string, id: number) => ['pricing', buyer, 'product', id] as const,
   myOrders: (page: number) => ['orders', 'mine', page] as const,
   order: (id: number) => ['orders', id] as const,
 };

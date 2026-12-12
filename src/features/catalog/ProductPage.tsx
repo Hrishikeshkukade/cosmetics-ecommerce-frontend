@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { PriceStep } from '@/api/types';
+import { formatPrice } from '@/lib/format';
+import { useProductPricing, useQuote } from '@/features/pricing/usePricing';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ChevronRight, Heart, ShieldCheck, ShoppingCart, Truck, Zap } from 'lucide-react';
 import { useProduct, useProductSearch } from '@/api/queries';
@@ -11,6 +14,31 @@ import { PriceTag, ProductGrid, StockLabel } from '@/components/product/ProductC
 import { useAddToCart, useSaveToggle } from '@/components/product/useProductActions';
 import { useSaved } from '@/features/account/SavedProvider';
 import { useCart } from '@/features/cart/CartProvider';
+
+/** "Buy more, pay less" table; only shown when the price changes with quantity. */
+function PriceLadder({ steps, current }: { steps: PriceStep[]; current: number }) {
+  if (steps.length < 2) return null;
+  const active = [...steps].reverse().find((s) => current >= s.minQuantity)?.minQuantity;
+  return (
+    <div className="mt-4 overflow-hidden rounded-xl border border-stone-200">
+      <p className="bg-stone-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-stone-600">Buy more, pay less</p>
+      <table className="w-full text-sm">
+        <tbody className="divide-y divide-stone-100">
+          {steps.map((s, i) => {
+            const next = steps[i + 1];
+            const range = next ? `${s.minQuantity}–${next.minQuantity - 1} units` : `${s.minQuantity}+ units`;
+            return (
+              <tr key={s.minQuantity} className={cn(s.minQuantity === active && 'bg-brand-50 font-semibold text-brand-900')}>
+                <td className="px-4 py-2">{range}</td>
+                <td className="px-4 py-2 text-right">{formatPrice(s.unitPrice)} <span className="font-normal text-stone-500">each</span></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function Related({ categoryId, productId }: { categoryId: number; productId: number }) {
   const { data } = useProductSearch({ categoryId, size: 5, sortBy: 'soldCount', sortOrder: 'desc' });
@@ -27,12 +55,21 @@ function Related({ categoryId, productId }: { categoryId: number; productId: num
 export default function ProductPage() {
   const id = Number(useParams().id);
   const { data: product, isLoading, error, refetch } = useProduct(id);
-  const [quantity, setQuantity] = useState(1);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const pricing = useProductPricing(id);
   const addToCart = useAddToCart();
   const toggleSave = useSaveToggle();
   const { isSaved } = useSaved();
   const cart = useCart();
   const navigate = useNavigate();
+  const inCartQty = cart.quantityOf(id);
+  const moq = Math.max(1, product?.minOrderQuantity ?? 1);
+  // The first add must reach the minimum order; once it is in the cart, any top-up is fine.
+  const minAdd = inCartQty > 0 ? 1 : moq;
+  const quantity = Math.max(chosen ?? minAdd, minAdd);
+  // Price the cart total for this product, so slabs reflect what is already in the cart.
+  const quoteItems = useMemo(() => (product ? [{ productId: product.id, quantity: inCartQty + quantity }] : []), [product, inCartQty, quantity]);
+  const quoted = useQuote(quoteItems).line(id);
 
   if (isLoading) {
     return (
@@ -60,6 +97,7 @@ export default function ProductPage() {
 
   const inCart = cart.quantityOf(product.id);
   const available = Math.max(0, product.stockQuantity - inCart);
+  const tooFewInStock = inCart === 0 && available < moq;
   const soldOut = product.stockQuantity <= 0;
   const saved = isSaved(product.id);
   const specs = [
@@ -98,17 +136,27 @@ export default function ProductPage() {
           {(product.size || product.weight) && <p className="mt-2 text-stone-500">{[product.size, product.weight].filter(Boolean).join(' · ')}</p>}
 
           <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-5">
-            <PriceTag product={product} size="lg" />
-            <p className="mt-1 text-xs text-stone-500">Price per unit</p>
+            <PriceTag product={product} quote={quoted} size="lg" />
+            <p className="mt-1 text-xs text-stone-500">
+              Price per unit{quoted && quoted.quantity > 1 ? ` for ${quoted.quantity} units` : ''}
+              {pricing.data?.tierName ? ` · ${pricing.data.tierName} pricing` : ''}
+            </p>
+            {moq > 1 && <p className="mt-2 text-sm font-medium text-stone-700">Minimum order: {moq} units</p>}
+            <PriceLadder steps={pricing.data?.steps ?? []} current={inCart + quantity} />
             <div className="mt-4 flex items-center gap-3">
               <StockLabel stock={product.stockQuantity} className="text-sm" />
               {inCart > 0 && <span className="text-sm text-stone-500">· {inCart} in your cart</span>}
             </div>
 
-            {!soldOut && (
+            {!soldOut && tooFewInStock && (
+              <p className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+                Only {available} in stock, below the minimum order of {moq}. <Link to="/contact" className="font-semibold underline">Contact us</Link> to order.
+              </p>
+            )}
+            {!soldOut && !tooFewInStock && (
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <QuantityStepper value={Math.min(quantity, Math.max(available, 1))} onChange={setQuantity} max={Math.max(available, 1)} />
-                <Button size="lg" className="flex-1" disabled={available <= 0} icon={<ShoppingCart className="size-5" />} onClick={() => addToCart(product, quantity)}>
+                <QuantityStepper value={Math.min(quantity, Math.max(available, minAdd))} onChange={setChosen} min={minAdd} max={Math.max(available, minAdd)} />
+                <Button size="lg" className="flex-1" disabled={available <= 0} icon={<ShoppingCart className="size-5" />} onClick={() => { addToCart(product, quantity); setChosen(null); }}>
                   Add to cart
                 </Button>
                 <Button
@@ -117,7 +165,7 @@ export default function ProductPage() {
                   disabled={available <= 0 && inCart === 0}
                   icon={<Zap className="size-5" />}
                   onClick={() => {
-                    if (available > 0) cart.add(product, quantity);
+                    if (available >= quantity) cart.add(product, quantity);
                     navigate('/cart');
                   }}
                 >

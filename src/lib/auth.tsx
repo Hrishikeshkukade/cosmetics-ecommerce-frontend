@@ -10,7 +10,8 @@ interface AuthApi {
   user: Session['user'] | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
-  login: (username: string, password: string) => Promise<Session>;
+  /** Resolves with the new session and whether the business may order yet. */
+  login: (username: string, password: string) => Promise<{ session: Session; approvalRequired: boolean }>;
   register: typeof authApi.register;
   logout: () => void;
 }
@@ -73,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const next = sessionFromAuth(auth);
       if (!next) throw new Error(auth.message || 'Sign in failed');
       apply(next);
-      return next;
+      return { session: next, approvalRequired: auth.approvalRequired };
     },
     [apply],
   );

@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
 import { Heart, ShoppingCart } from 'lucide-react';
-import type { Product } from '@/api/types';
+import type { Product, QuoteLine } from '@/api/types';
 import { cn } from '@/lib/cn';
-import { discountPercent, effectivePrice, formatPrice } from '@/lib/format';
+import { effectivePrice, formatPrice } from '@/lib/format';
 import { useSaved } from '@/features/account/SavedProvider';
 import { ProductImage } from '@/components/ui/Controls';
 import { Skeleton } from '@/components/ui/Feedback';
+import { useListingPrices } from '@/features/pricing/usePricing';
 import { useAddToCart, useSaveToggle } from './useProductActions';
 
 export function StockLabel({ stock, className }: { stock: number; className?: string }) {
@@ -14,9 +15,15 @@ export function StockLabel({ stock, className }: { stock: number; className?: st
   return <span className={cn('text-xs font-semibold text-emerald-700', className)}>In stock</span>;
 }
 
-export function PriceTag({ product, size = 'md' }: { product: Pick<Product, 'price' | 'discountPrice'>; size?: 'md' | 'lg' }) {
-  const price = effectivePrice(product);
-  const off = discountPercent(product);
+/**
+ * Catalogue price, or the buyer's own price when the server quoted a lower one
+ * (tier discount, promotion or quantity slab).
+ */
+export function PriceTag({ product, quote, size = 'md' }: { product: Pick<Product, 'price' | 'discountPrice'>; quote?: QuoteLine; size?: 'md' | 'lg' }) {
+  const listed = effectivePrice(product);
+  const price = quote && quote.unitPrice < listed ? quote.unitPrice : listed;
+  const off = price < product.price ? Math.round(((product.price - price) / product.price) * 100) : 0;
+  const label = price < listed ? quote?.discountLabel || 'Your price' : null;
   return (
     <div className="flex flex-wrap items-baseline gap-x-2">
       <span className={cn('font-bold text-stone-900', size === 'lg' ? 'text-3xl' : 'text-lg')}>{formatPrice(price)}</span>
@@ -26,15 +33,19 @@ export function PriceTag({ product, size = 'md' }: { product: Pick<Product, 'pri
           <span className={cn('font-semibold text-emerald-700', size === 'lg' ? 'text-base' : 'text-xs')}>{off}% off</span>
         </>
       )}
+      {label && <span className={cn('basis-full font-medium text-brand-700', size === 'lg' ? 'text-sm' : 'text-xs')}>{label}</span>}
     </div>
   );
 }
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, quote }: { product: Product; quote?: QuoteLine }) {
   const addToCart = useAddToCart();
   const toggleSave = useSaveToggle();
   const { isSaved } = useSaved();
-  const off = discountPercent(product);
+  const listed = effectivePrice(product);
+  const price = quote && quote.unitPrice < listed ? quote.unitPrice : listed;
+  const off = price < product.price ? Math.round(((product.price - price) / product.price) * 100) : 0;
+  const moq = Math.max(1, product.minOrderQuantity ?? 1);
   const soldOut = product.stockQuantity <= 0;
   const saved = isSaved(product.id);
 
@@ -63,7 +74,8 @@ export function ProductCard({ product }: { product: Product }) {
         </h3>
         {(product.size || product.weight) && <p className="mt-1 text-xs text-stone-500">{[product.size, product.weight].filter(Boolean).join(' · ')}</p>}
         <div className="mt-auto pt-3">
-          <PriceTag product={product} />
+          <PriceTag product={product} quote={quote} />
+          {moq > 1 && <p className="mt-1 text-xs text-stone-500">Min. order {moq} units</p>}
           <div className="mt-3 flex items-center justify-between gap-2">
             <StockLabel stock={product.stockQuantity} />
             <button
@@ -97,9 +109,10 @@ export function ProductCardSkeleton() {
 }
 
 export function ProductGrid({ products, loading, count = 8 }: { products?: Product[]; loading?: boolean; count?: number }) {
+  const prices = useListingPrices(products);
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-      {loading ? Array.from({ length: count }, (_, i) => <ProductCardSkeleton key={i} />) : products?.map((p) => <ProductCard key={p.id} product={p} />)}
+      {loading ? Array.from({ length: count }, (_, i) => <ProductCardSkeleton key={i} />) : products?.map((p) => <ProductCard key={p.id} product={p} quote={prices.line(p.id)} />)}
     </div>
   );
 }

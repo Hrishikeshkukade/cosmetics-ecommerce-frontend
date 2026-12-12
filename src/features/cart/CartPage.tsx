@@ -10,20 +10,22 @@ import { EmptyState } from '@/components/ui/Feedback';
 import { useConfirm } from '@/components/ui/Overlay';
 import { useCart } from './CartProvider';
 import { useFreshCart } from './useFreshCart';
+import { useCartPricing } from './useCartPricing';
+import { minQtyOf } from './cartReducer';
 
 export function OrderSummary({ children }: { children?: ReactNode }) {
-  const { totals } = useCart();
+  const totals = useCartPricing();
   return (
     <Card className="p-5">
       <h2 className="text-lg font-semibold">Order summary</h2>
       <dl className="mt-4 space-y-3 text-sm">
         <div className="flex justify-between">
           <dt className="text-stone-600">Items ({totals.units} units)</dt>
-          <dd className="font-medium">{formatPrice(totals.subtotal + totals.savings)}</dd>
+          <dd className="font-medium">{formatPrice(totals.mrpTotal)}</dd>
         </div>
         {totals.savings > 0 && (
           <div className="flex justify-between text-emerald-700">
-            <dt>Discount</dt>
+            <dt>Discount{totals.tierName ? ` (${totals.tierName})` : ''}</dt>
             <dd className="font-medium">− {formatPrice(totals.savings)}</dd>
           </div>
         )}
@@ -36,6 +38,7 @@ export function OrderSummary({ children }: { children?: ReactNode }) {
           <dd className="font-bold">{formatPrice(totals.subtotal)}</dd>
         </div>
       </dl>
+      {totals.pending && <p className="mt-2 text-xs text-stone-500">Updating your prices…</p>}
       {children}
     </Card>
   );
@@ -47,6 +50,7 @@ export default function CartPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const { checking } = useFreshCart();
+  const priced = useCartPricing();
 
   if (cart.lines.length === 0) {
     return (
@@ -81,8 +85,9 @@ export default function CartPage() {
 
       <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
         <Card className="divide-y divide-stone-100">
-          {cart.lines.map((line) => {
+          {priced.lines.map((line) => {
             const short = line.stock < line.quantity;
+            const minQty = minQtyOf(line);
             return (
               <div key={line.productId} className="flex gap-4 p-4 sm:p-5">
                 <Link to={`/products/${line.productId}`} className="shrink-0 overflow-hidden rounded-xl border border-stone-200">
@@ -93,18 +98,22 @@ export default function CartPage() {
                     {line.brandName && <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">{line.brandName}</p>}
                     <Link to={`/products/${line.productId}`} className="line-clamp-2 font-semibold text-stone-900 hover:text-brand-800">{line.name}</Link>
                     <p className="mt-1 text-sm text-stone-600">
-                      {formatPrice(line.unitPrice)} each
-                      {line.mrp > line.unitPrice && <span className="ml-2 text-stone-400 line-through">{formatPrice(line.mrp)}</span>}
+                      {formatPrice(line.price)} each
+                      {line.mrp > line.price && <span className="ml-2 text-stone-400 line-through">{formatPrice(line.mrp)}</span>}
                     </p>
+                    {line.discountLabel && <p className="mt-0.5 text-xs font-medium text-brand-700">{line.discountLabel}</p>}
+                    {minQty > 1 && <p className="mt-0.5 text-xs text-stone-500">Minimum order {minQty} units</p>}
                     {line.stock <= 0 ? (
                       <p className="mt-1 text-sm font-medium text-red-600">Out of stock — remove to continue</p>
+                    ) : short && line.stock < minQty ? (
+                      <p className="mt-1 text-sm font-medium text-red-600">Only {line.stock} available, below the minimum order — remove to continue</p>
                     ) : short ? (
                       <p className="mt-1 text-sm font-medium text-amber-700">Only {line.stock} available</p>
                     ) : null}
                   </div>
                   <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-                    <QuantityStepper size="sm" value={line.quantity} max={Math.max(line.stock, 1)} onChange={(q) => cart.setQuantity(line.productId, q)} label={`Quantity of ${line.name}`} />
-                    <p className="font-bold">{formatPrice(line.unitPrice * line.quantity)}</p>
+                    <QuantityStepper size="sm" value={line.quantity} min={minQty} max={Math.max(line.stock, minQty)} onChange={(q) => cart.setQuantity(line.productId, q)} label={`Quantity of ${line.name}`} />
+                    <p className="font-bold">{formatPrice(line.lineTotal)}</p>
                     <button type="button" onClick={() => cart.remove(line.productId)} className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-red-600">
                       <Trash2 className="size-4" /> Remove
                     </button>
@@ -120,7 +129,7 @@ export default function CartPage() {
             <Button
               size="lg"
               className="mt-5 w-full"
-              disabled={cart.lines.some((l) => l.stock <= 0)}
+              disabled={cart.lines.some((l) => l.stock <= 0 || l.stock < minQtyOf(l))}
               onClick={() => navigate(isAuthenticated ? '/checkout' : '/login', { state: { from: '/checkout' } })}
             >
               {isAuthenticated ? 'Proceed to checkout' : 'Sign in to checkout'} <ArrowRight className="size-4" />

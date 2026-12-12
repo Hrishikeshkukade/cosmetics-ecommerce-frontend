@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import type { OrderStatus } from '@/api/types';
+import type { AccountStatus, OrderStatus } from '@/api/types';
 import { cn } from '@/lib/cn';
-import { ORDER_STATUS_LABEL } from '@/lib/format';
+import { ORDER_STATUS_LABEL, VERIFICATION_LABEL } from '@/lib/format';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('rounded-2xl border border-stone-200 bg-white shadow-card', className)} {...rest} />;
@@ -50,6 +50,19 @@ const statusTone: Record<OrderStatus, Tone> = {
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return <Badge tone={statusTone[status]}>{ORDER_STATUS_LABEL[status]}</Badge>;
+}
+
+const verificationTone: Record<AccountStatus, Tone> = {
+  PENDING: 'warning',
+  UNDER_REVIEW: 'info',
+  INFO_REQUESTED: 'accent',
+  APPROVED: 'success',
+  REJECTED: 'danger',
+  SUSPENDED: 'danger',
+};
+
+export function VerificationBadge({ status }: { status: AccountStatus }) {
+  return <Badge tone={verificationTone[status]}>{VERIFICATION_LABEL[status]}</Badge>;
 }
 
 export function PageHeader({ title, description, actions, breadcrumb }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; breadcrumb?: ReactNode }) {

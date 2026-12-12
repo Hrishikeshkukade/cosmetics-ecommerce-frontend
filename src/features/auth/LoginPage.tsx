@@ -27,11 +27,13 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const session = await login(username.trim(), password);
-      const target = state?.from && !state.from.startsWith('/login') ? state.from : session.user.role === 'ADMIN' ? '/admin' : '/';
+      const { session, approvalRequired } = await login(username.trim(), password);
+      // A business not yet approved lands on its application status page.
+      const target = session.user.role === 'ADMIN' ? (safeFrom(state?.from) ?? '/admin')
+        : approvalRequired ? '/account/business' : (safeFrom(state?.from) ?? '/');
       navigate(target, { replace: true });
     } catch (err) {
-      // 403 = account pending or rejected (the message explains which)
+      // 403 = account deactivated (the message explains)
       setError({ text: errorMessage(err, 'Sign in failed.'), pending: err instanceof ApiError && err.status === 403 });
       setBusy(false);
     }
@@ -62,4 +64,8 @@ export default function LoginPage() {
       </p>
     </AuthShell>
   );
+}
+
+function safeFrom(from?: string): string | null {
+  return from && from.startsWith('/') && !from.startsWith('/login') ? from : null;
 }

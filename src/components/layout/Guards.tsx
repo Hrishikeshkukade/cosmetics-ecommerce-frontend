@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '@/lib/auth';
 
@@ -22,6 +22,10 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
 /** Sign-in/registration pages are pointless once signed in. */
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { isAuthenticated, isAdmin } = useAuth();
-  if (isAuthenticated) return <Navigate to={isAdmin ? '/admin' : '/'} replace />;
+  // Only for people who arrive already signed in. When someone signs in on this
+  // page, the page itself decides where to go (e.g. a pending business to its
+  // application), and redirecting here as well would race with it.
+  const [signedInOnArrival] = useState(isAuthenticated);
+  if (isAuthenticated && signedInOnArrival) return <Navigate to={isAdmin ? '/admin' : '/'} replace />;
   return <>{children}</>;
 }

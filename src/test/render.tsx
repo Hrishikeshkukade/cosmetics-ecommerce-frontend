@@ -39,6 +39,7 @@ export const product = (overrides: Partial<Product> = {}): Product => ({
   price: 899,
   discountPrice: 799,
   stockQuantity: 25,
+  minOrderQuantity: 1,
   isActive: true,
   isFeatured: false,
   viewCount: 0,

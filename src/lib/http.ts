@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './config';
+import { loadSession } from './session';
 
 /** Error contract of the backend: { status, error, message, path, requestId, fieldErrors }. */
 export class ApiError extends Error {
@@ -26,7 +27,10 @@ export function errorMessage(error: unknown, fallback = 'Something went wrong. P
 type TokenProvider = () => string | null;
 type UnauthorizedHandler = () => void;
 
-let getToken: TokenProvider = () => null;
+// Until AuthProvider takes over, read the saved session directly: child components'
+// effects run before the provider's, so the first requests after a page reload
+// (e.g. the profile) would otherwise go out without the token.
+let getToken: TokenProvider = () => loadSession()?.token ?? null;
 let onUnauthorized: UnauthorizedHandler = () => {};
 
 /** Wired by the AuthProvider so this module stays free of React. */

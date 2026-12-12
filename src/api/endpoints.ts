@@ -1,19 +1,32 @@
 import { request, download } from '@/lib/http';
 import type {
-  AdminInput, AuthResponse, Brand, BrandPerformance, BulkUploadResult, Category, ChatMessage, ChatRoom,
-  CreateOrderInput, DashboardStats, MonthlyComparison, Order, OrderStats, OrderStatus, OrderSummary, Page,
-  Product, ProductInput, ProductSearch, ProfileInput, RevenueSummary, SalesTrend, TopProduct, User, UserStats,
+  AccountStatus, AdminBusiness, AdminInput, AuthResponse, Brand, BrandPerformance, BulkUploadResult,
+  BusinessApplication, BusinessDetailsInput, BusinessStats, Category, ChatMessage, ChatRoom, CreateOrderInput,
+  DashboardStats, DiscountRule, DiscountRuleInput, MonthlyComparison, Order, OrderStats, OrderStatus, OrderSummary,
+  Page, PriceBreak, PriceTier, PriceTierInput, Product, ProductInput, ProductPricing, ProductSearch, ProfileInput,
+  Quote, RegisterInput, ReviewAction, RevenueSummary, SalesTrend, TopProduct, User,
 } from './types';
 
 export const authApi = {
   login: (body: { username: string; password: string }) =>
     request<AuthResponse>('/auth/login', { method: 'POST', body, skipAuthRedirect: true }),
-  register: (body: { username: string; email: string; password: string; firstName: string; lastName: string; phoneNumber?: string }) =>
+  register: (body: RegisterInput) =>
     request<AuthResponse>('/auth/register', { method: 'POST', body, skipAuthRedirect: true }),
   profile: () => request<User>('/auth/profile'),
   updateProfile: (body: ProfileInput) => request<User>('/auth/profile', { method: 'PUT', body }),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
     request<string>('/auth/change-password', { method: 'PUT', body }),
+};
+
+export const businessApi = {
+  mine: () => request<BusinessApplication>('/business'),
+  update: (body: BusinessDetailsInput) => request<BusinessApplication>('/business', { method: 'PUT', body }),
+};
+
+export const pricingApi = {
+  quote: (items: { productId: number; quantity: number }[]) =>
+    request<Quote>('/pricing/quote', { method: 'POST', body: { items } }),
+  product: (productId: number) => request<ProductPricing>(`/pricing/products/${productId}`),
 };
 
 export const catalogApi = {
@@ -72,12 +85,28 @@ export const adminApi = {
   updateOrderStatus: (id: number, status: OrderStatus) =>
     request<Order>(`/admin/orders/${id}/status`, { method: 'PUT', body: { status } }),
   orderStats: () => request<OrderStats>('/admin/stats/orders'),
-  // customers
-  pendingUsers: () => request<User[]>('/admin/users/pending'),
-  users: () => request<User[]>('/admin/users'),
-  approveUser: (id: number) => request<User>(`/admin/users/${id}/approve`, { method: 'POST' }),
-  rejectUser: (id: number, reason?: string) => request<User>(`/admin/users/${id}/reject`, { method: 'POST', body: { reason } }),
-  userStats: () => request<UserStats>('/admin/users/stats'),
+  // businesses
+  businesses: (params: { status?: AccountStatus; q?: string; page?: number; size?: number }) =>
+    request<Page<AdminBusiness>>('/admin/businesses', { query: { size: 20, ...params } }),
+  businessStats: () => request<BusinessStats>('/admin/businesses/stats'),
+  business: (id: number) => request<AdminBusiness>(`/admin/businesses/${id}`),
+  reviewBusiness: (id: number, action: ReviewAction, note?: string) =>
+    request<AdminBusiness>(`/admin/businesses/${id}/${action}`, { method: 'POST', body: { note: note || null } }),
+  assignTier: (businessId: number, tierId: number) =>
+    request<void>(`/admin/pricing/businesses/${businessId}/tier`, { method: 'PUT', body: { tierId } }),
+  // pricing
+  tiers: () => request<PriceTier[]>('/admin/pricing/tiers'),
+  createTier: (body: PriceTierInput) => request<PriceTier>('/admin/pricing/tiers', { method: 'POST', body }),
+  updateTier: (id: number, body: PriceTierInput) => request<PriceTier>(`/admin/pricing/tiers/${id}`, { method: 'PUT', body }),
+  deleteTier: (id: number) => request<void>(`/admin/pricing/tiers/${id}`, { method: 'DELETE' }),
+  priceBreaks: (productId: number) => request<PriceBreak[]>(`/admin/pricing/products/${productId}/breaks`),
+  savePriceBreaks: (productId: number, breaks: PriceBreak[]) =>
+    request<PriceBreak[]>(`/admin/pricing/products/${productId}/breaks`, { method: 'PUT', body: { breaks } }),
+  discounts: () => request<DiscountRule[]>('/admin/pricing/discounts'),
+  createDiscount: (body: DiscountRuleInput) => request<DiscountRule>('/admin/pricing/discounts', { method: 'POST', body }),
+  updateDiscount: (id: number, body: DiscountRuleInput) =>
+    request<DiscountRule>(`/admin/pricing/discounts/${id}`, { method: 'PUT', body }),
+  deleteDiscount: (id: number) => request<void>(`/admin/pricing/discounts/${id}`, { method: 'DELETE' }),
   // team
   admins: () => request<User[]>('/admin/admins'),
   createAdmin: (body: AdminInput) => request<User>('/admin/admins', { method: 'POST', body }),

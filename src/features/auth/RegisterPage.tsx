@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '@/lib/auth';
-import { isEmail, isIndianPhone, useFormErrors } from '@/lib/forms';
+import { isEmail, isIndianPhone, normalisePhone, useFormErrors } from '@/lib/forms';
 import { Button } from '@/components/ui/Button';
 import { Checkbox, Field, FormAlert, Input } from '@/components/ui/Form';
 import { AuthShell } from './AuthShell';
+import { BusinessFields } from '@/features/account/BusinessFields';
+import { EMPTY_BUSINESS, toBusinessInput, validateBusiness, type BusinessForm } from '@/features/account/businessForm';
 
 interface RegisterForm {
   firstName: string;
@@ -34,9 +36,10 @@ export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
+  const [business, setBusiness] = useState<BusinessForm>(EMPTY_BUSINESS);
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { errors, setErrors, fromError, clear } = useFormErrors<RegisterForm>();
+  const { errors, setErrors, fromError, clear } = useFormErrors<RegisterForm & BusinessForm>();
 
   const update = (field: keyof RegisterForm) => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -45,7 +48,7 @@ export default function RegisterPage() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const problems = validate(form);
+    const problems = { ...validate(form), ...validateBusiness(business) };
     if (Object.keys(problems).length) {
       setErrors({ ...problems, form: 'Please check the highlighted fields.' });
       return;
@@ -59,10 +62,11 @@ export default function RegisterPage() {
       const res = await register({
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        phoneNumber: form.phoneNumber.replace(/\s/g, ''),
+        phoneNumber: normalisePhone(form.phoneNumber),
         email: form.email.trim(),
         username: form.username.trim(),
         password: form.password,
+        business: toBusinessInput(business),
       });
       navigate('/register/success', { replace: true, state: { message: res.message, email: form.email.trim() } });
     } catch (err) {
@@ -72,9 +76,19 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthShell title="Register your business" subtitle="Open an account to order at wholesale prices. Our team verifies every business before the first order.">
+    <AuthShell wide title="Register your business" subtitle="Open an account to order at wholesale prices. Our team verifies every business before the first order.">
       <form onSubmit={submit} noValidate className="space-y-5">
         {errors.form && <FormAlert>{errors.form}</FormAlert>}
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">Your business</h2>
+        <BusinessFields
+          form={business}
+          errors={errors}
+          onChange={(field, value) => {
+            setBusiness((b) => ({ ...b, [field]: value }));
+            clear(field);
+          }}
+        />
+        <h2 className="border-t border-stone-200 pt-5 text-sm font-semibold uppercase tracking-wide text-stone-500">Owner and sign-in details</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" required error={errors.firstName}>
             {(p) => <Input {...p} autoComplete="given-name" value={form.firstName} onChange={update('firstName')} />}

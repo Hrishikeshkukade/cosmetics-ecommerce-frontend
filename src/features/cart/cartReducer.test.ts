@@ -42,4 +42,15 @@ describe('cartReducer', () => {
     const lines = add([], product(), 3);
     expect(cartTotals(lines)).toEqual({ subtotal: 2397, savings: 300, units: 3, lines: 1 });
   });
+
+  it('keeps a line at or above the minimum order quantity', () => {
+    const lines = add([], product({ minOrderQuantity: 6 }), 2);
+    expect(lines[0]).toMatchObject({ quantity: 6, minQty: 6 });
+    expect(cartReducer(lines, { type: 'setQuantity', productId: 1, quantity: 3 })[0]!.quantity).toBe(6);
+  });
+
+  it('treats carts saved before minimum orders existed as minimum 1', () => {
+    const old = [{ productId: 1, name: 'x', unitPrice: 10, mrp: 10, stock: 5, quantity: 2 }];
+    expect(cartReducer(old, { type: 'setQuantity', productId: 1, quantity: 0 })[0]!.quantity).toBe(1);
+  });
 });

@@ -3,7 +3,8 @@ import { canCustomerCancel, discountPercent, effectivePrice, formatPrice, initia
 
 describe('format', () => {
   it('formats rupees the Indian way', () => {
-    expect(formatPrice(123456.5)).toBe('₹1,23,456.5');
+    expect(formatPrice(123456.5)).toBe('₹1,23,456.50');
+    expect(formatPrice(719.1)).toBe('₹719.10');
     expect(formatPrice(799)).toBe('₹799');
   });
 

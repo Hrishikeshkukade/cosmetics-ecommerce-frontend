@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu as MenuIcon, MessageCircle, Package, ShieldCheck, ShoppingBag, Tags, Upload, Users } from 'lucide-react';
-import { adminApi, chatApi } from '@/api/endpoints';
+import { BadgePercent, BarChart3, ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu as MenuIcon, MessageCircle, Package, ShieldCheck, ShoppingBag, Store, Tags, Upload } from 'lucide-react';
+import { chatApi } from '@/api/endpoints';
+import { useBusinessStats } from './businessStats';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 import { Logo } from '@/components/layout/Logo';
@@ -11,7 +12,7 @@ import { Drawer } from '@/components/ui/Overlay';
 type Item = { to: string; label: string; icon: typeof Package; end?: boolean; badge?: number };
 
 function useNav(): { title: string; items: Item[] }[] {
-  const stats = useQuery({ queryKey: ['admin', 'user-stats'], queryFn: adminApi.userStats, refetchInterval: 60_000 });
+  const stats = useBusinessStats(60_000);
   const rooms = useQuery({ queryKey: ['admin', 'chat-rooms'], queryFn: chatApi.rooms, refetchInterval: 15_000 });
   const unread = rooms.data?.reduce((n, r) => n + (r.unreadCount ?? 0), 0) ?? 0;
   return [
@@ -21,13 +22,14 @@ function useNav(): { title: string; items: Item[] }[] {
     ] },
     { title: 'Sales', items: [
       { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
-      { to: '/admin/customers', label: 'Customers', icon: Users, badge: stats.data?.pending },
+      { to: '/admin/businesses', label: 'Businesses', icon: Store, badge: stats.data?.PENDING },
       { to: '/admin/support', label: 'Support chat', icon: MessageCircle, badge: unread },
     ] },
     { title: 'Catalogue', items: [
       { to: '/admin/products', label: 'Products', icon: Package },
       { to: '/admin/categories', label: 'Categories', icon: FolderTree },
       { to: '/admin/brands', label: 'Brands', icon: Tags },
+      { to: '/admin/pricing', label: 'Pricing & discounts', icon: BadgePercent },
       { to: '/admin/bulk-upload', label: 'Bulk upload', icon: Upload },
     ] },
     { title: 'Settings', items: [{ to: '/admin/team', label: 'Admin team', icon: ShieldCheck }] },

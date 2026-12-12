@@ -1,9 +1,10 @@
 import { NavLink, Outlet } from 'react-router';
-import { Heart, MessageCircle, Package, UserRound } from 'lucide-react';
+import { Heart, MessageCircle, Package, Store, UserRound } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 
 const LINKS = [
+  { to: '/account/business', label: 'My business', icon: Store, customerOnly: true },
   { to: '/account/orders', label: 'Orders', icon: Package },
   { to: '/account/saved', label: 'Saved items', icon: Heart },
   { to: '/account/support', label: 'Support chat', icon: MessageCircle },
@@ -11,7 +12,7 @@ const LINKS = [
 ];
 
 export default function AccountLayout() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   return (
     <div className="container-page py-8">
       <div className="mb-6">
@@ -20,7 +21,7 @@ export default function AccountLayout() {
       </div>
       <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
         <nav aria-label="Account" className="flex gap-1 overflow-x-auto lg:flex-col">
-          {LINKS.map(({ to, label, icon: Icon, end }) => (
+          {LINKS.filter((l) => !(l.customerOnly && isAdmin)).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}

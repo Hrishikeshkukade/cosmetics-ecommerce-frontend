@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { adminApi, catalogApi } from '@/api/endpoints';
-import type { Product, ProductInput } from '@/api/types';
+import type { PriceBreak, Product, ProductInput } from '@/api/types';
 import { ApiError } from '@/lib/http';
 import { useFormErrors } from '@/lib/forms';
 import { useToast } from '@/lib/toast';
@@ -13,6 +13,7 @@ import { Card, CardHeader, PageHeader } from '@/components/ui/Display';
 import { Checkbox, Field, FormAlert, Input, Select, Textarea } from '@/components/ui/Form';
 import { ProductImage } from '@/components/ui/Controls';
 import { ErrorState, PageSpinner } from '@/components/ui/Feedback';
+import { newSlabRow, toRows, validateSlabs, type SlabRow } from './priceSlabs';
 
 interface FormState {
   name: string;
@@ -20,6 +21,7 @@ interface FormState {
   price: string;
   discountPrice: string;
   stockQuantity: string;
+  minOrderQuantity: string;
   imageUrl: string;
   categoryId: string;
   brandId: string;
@@ -35,6 +37,7 @@ const toForm = (p?: Product): FormState => ({
   price: p ? String(p.price) : '',
   discountPrice: p?.discountPrice ? String(p.discountPrice) : '',
   stockQuantity: p ? String(p.stockQuantity) : '',
+  minOrderQuantity: p ? String(p.minOrderQuantity ?? 1) : '1',
   imageUrl: p?.imageUrl ?? '',
   categoryId: p?.category ? String(p.category.id) : '',
   brandId: p?.brand ? String(p.brand.id) : '',
@@ -54,13 +57,21 @@ function validate(f: FormState) {
   if (discount !== null && !(discount > 0)) e.discountPrice = 'Enter a price above 0, or leave empty';
   else if (discount !== null && discount > price) e.discountPrice = 'Must not be more than the price';
   if (!Number.isInteger(stock) || stock < 0) e.stockQuantity = 'Enter a whole number, 0 or more';
+  const moq = Number(f.minOrderQuantity);
+  if (!Number.isInteger(moq) || moq < 1 || moq > 10000) e.minOrderQuantity = 'Enter a whole number from 1 to 10,000';
   if (!f.categoryId) e.categoryId = 'Choose a category';
   if (!f.brandId) e.brandId = 'Choose a brand';
   if (f.imageUrl && !/^https?:\/\/\S+$/.test(f.imageUrl.trim())) e.imageUrl = 'Enter a full link starting with https://';
   return e;
 }
 
-function ProductForm({ product }: { product?: Product }) {
+class SlabSaveError extends Error {
+  constructor(readonly saved: Product, override readonly cause: unknown) {
+    super('Quantity prices not saved');
+  }
+}
+
+function ProductForm({ product, breaks }: { product?: Product; breaks: PriceBreak[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -68,9 +79,28 @@ function ProductForm({ product }: { product?: Product }) {
   const { errors, setErrors, fromError, clear } = useFormErrors<FormState>();
   const categories = useQuery({ queryKey: ['admin', 'categories'], queryFn: catalogApi.allCategories });
   const brands = useQuery({ queryKey: ['admin', 'brands'], queryFn: catalogApi.allBrands });
+  const [slabs, setSlabs] = useState<SlabRow[]>(() => toRows(breaks));
+  const [slabError, setSlabError] = useState<string | null>(null);
+  const slabsChanged =
+    JSON.stringify(slabs.map((r) => [Number(r.minQuantity), Number(r.unitPrice)])) !==
+    JSON.stringify(breaks.map((b) => [b.minQuantity, b.unitPrice]));
 
   const save = useMutation({
-    mutationFn: (body: ProductInput) => (product ? adminApi.updateProduct(product.id, body) : adminApi.createProduct(body)),
+    mutationFn: async (body: ProductInput) => {
+      const saved = await (product ? adminApi.updateProduct(product.id, body) : adminApi.createProduct(body));
+      if (slabsChanged) {
+        const payload = slabs
+          .map((r) => ({ minQuantity: Number(r.minQuantity), unitPrice: Number(r.unitPrice) }))
+          .sort((a, b) => a.minQuantity - b.minQuantity);
+        try {
+          await adminApi.savePriceBreaks(saved.id, payload);
+        } catch (error) {
+          // The product itself is saved; send the admin back to fix the slabs.
+          throw new SlabSaveError(saved, error);
+        }
+      }
+      return saved;
+    },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['admin'] });
@@ -79,6 +109,14 @@ function ProductForm({ product }: { product?: Product }) {
       navigate('/admin/products');
     },
     onError: (error) => {
+      if (error instanceof SlabSaveError) {
+        queryClient.invalidateQueries({ queryKey: ['admin'] });
+        toast.success(product ? 'Product updated' : 'Product added', 'The quantity prices were not saved.');
+        const msg = error.cause instanceof ApiError ? error.cause.message : 'Quantity prices not saved.';
+        if (!product) navigate(`/admin/products/${error.saved.id}/edit`, { replace: true });
+        else setSlabError(msg);
+        return;
+      }
       if (error instanceof ApiError && error.status === 409) {
         setErrors({ form: 'Someone else changed this product while you were editing. Reload the page to see their changes, then edit again.' });
       } else fromError(error, 'Product not saved.');
@@ -93,13 +131,18 @@ function ProductForm({ product }: { product?: Product }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const problems = validate(form);
-    if (Object.keys(problems).length) return setErrors({ ...problems, form: 'Please correct the highlighted fields.' });
+    const sellPrice = Number(form.discountPrice) || Number(form.price);
+    const slabProblem = validateSlabs(slabs, sellPrice, Number(form.minOrderQuantity) || 1);
+    setSlabError(slabProblem);
+    if (Object.keys(problems).length || slabProblem)
+      return setErrors({ ...problems, form: 'Please correct the highlighted fields.' });
     save.mutate({
       name: form.name.trim(),
       description: form.description.trim() || undefined,
       price: Number(form.price),
       discountPrice: form.discountPrice ? Number(form.discountPrice) : null,
       stockQuantity: Number(form.stockQuantity),
+      minOrderQuantity: Number(form.minOrderQuantity),
       imageUrl: form.imageUrl.trim() || undefined,
       categoryId: Number(form.categoryId),
       brandId: Number(form.brandId),
@@ -153,7 +196,7 @@ function ProductForm({ product }: { product?: Product }) {
 
         <Card>
           <CardHeader title="Price & stock" />
-          <div className="grid gap-4 p-5 sm:grid-cols-3">
+          <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Price (MRP) ₹" required error={errors.price}>
               {(p) => <Input {...p} type="number" min={0} step="0.01" inputMode="decimal" value={form.price} onChange={update('price')} />}
             </Field>
@@ -163,6 +206,45 @@ function ProductForm({ product }: { product?: Product }) {
             <Field label="Units in stock" required error={errors.stockQuantity}>
               {(p) => <Input {...p} type="number" min={0} step={1} inputMode="numeric" value={form.stockQuantity} onChange={update('stockQuantity')} />}
             </Field>
+            <Field label="Minimum order" required error={errors.minOrderQuantity} hint="Units per order">
+              {(p) => <Input {...p} type="number" min={1} step={1} inputMode="numeric" value={form.minOrderQuantity} onChange={update('minOrderQuantity')} />}
+            </Field>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Quantity prices"
+            description="Lower unit prices for bigger orders, e.g. 10+ units at ₹450. Tier and promotional discounts apply on top of the slab price."
+          />
+          <div className="space-y-3 p-5">
+            {slabError && <FormAlert>{slabError}</FormAlert>}
+            {slabs.length === 0 && <p className="text-sm text-stone-500">No quantity prices. Every quantity pays the selling price.</p>}
+            {slabs.map((row, i) => (
+              <div key={row.key} className="flex items-end gap-3">
+                <Field label={`Slab ${i + 1}: from quantity`} className="flex-1">
+                  {(p) => (
+                    <Input {...p} type="number" min={2} step={1} inputMode="numeric" value={row.minQuantity}
+                      onChange={(e) => { setSlabs((s) => s.map((r) => (r.key === row.key ? { ...r, minQuantity: e.target.value } : r))); setSlabError(null); }} />
+                  )}
+                </Field>
+                <Field label="Unit price ₹" className="flex-1">
+                  {(p) => (
+                    <Input {...p} type="number" min={0} step="0.01" inputMode="decimal" value={row.unitPrice}
+                      onChange={(e) => { setSlabs((s) => s.map((r) => (r.key === row.key ? { ...r, unitPrice: e.target.value } : r))); setSlabError(null); }} />
+                  )}
+                </Field>
+                <Button variant="ghost" size="icon" aria-label={`Remove slab ${i + 1}`} onClick={() => setSlabs((s) => s.filter((r) => r.key !== row.key))}>
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            ))}
+            {slabs.length < 10 && (
+              <Button variant="outline" size="sm" icon={<Plus className="size-4" />}
+                onClick={() => setSlabs((s) => [...s, newSlabRow()])}>
+                Add quantity price
+              </Button>
+            )}
           </div>
         </Card>
       </div>
@@ -194,6 +276,7 @@ export default function ProductFormPage() {
   const { id } = useParams();
   const productId = id ? Number(id) : undefined;
   const product = useQuery({ queryKey: ['product', productId], queryFn: () => catalogApi.product(productId!), enabled: !!productId, staleTime: 0 });
+  const breaks = useQuery({ queryKey: ['admin', 'breaks', productId], queryFn: () => adminApi.priceBreaks(productId!), enabled: !!productId, staleTime: 0 });
 
   return (
     <>
@@ -201,12 +284,12 @@ export default function ProductFormPage() {
         <ArrowLeft className="size-4" /> Products
       </Link>
       <PageHeader title={productId ? 'Edit product' : 'Add product'} description={product.data ? product.data.name : undefined} />
-      {productId && product.isLoading ? (
+      {productId && (product.isLoading || breaks.isLoading) ? (
         <PageSpinner />
-      ) : productId && (product.error || !product.data) ? (
-        <ErrorState error={product.error} onRetry={() => product.refetch()} />
+      ) : productId && (product.error || !product.data || breaks.error) ? (
+        <ErrorState error={product.error ?? breaks.error} onRetry={() => { product.refetch(); breaks.refetch(); }} />
       ) : (
-        <ProductForm key={product.data?.id ?? 'new'} product={product.data} />
+        <ProductForm key={product.data?.id ?? 'new'} product={product.data} breaks={breaks.data ?? []} />
       )}
     </>
   );

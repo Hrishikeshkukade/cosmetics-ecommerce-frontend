@@ -1,22 +1,23 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Banknote, Lock } from 'lucide-react';
+import { Banknote, Lock, ShieldAlert } from 'lucide-react';
 import { orderApi } from '@/api/endpoints';
 import { useProfile } from '@/api/queries';
 import type { CreateOrderInput, User } from '@/api/types';
 import { ApiError } from '@/lib/http';
 import { useToast } from '@/lib/toast';
 import { INDIAN_STATES, isEmail, isIndianPhone, isPincode, useFormErrors } from '@/lib/forms';
-import { formatPrice } from '@/lib/format';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Display';
 import { Field, FormAlert, Input, Select, Textarea } from '@/components/ui/Form';
 import { ProductImage } from '@/components/ui/Controls';
-import { PageSpinner } from '@/components/ui/Feedback';
+import { EmptyState, PageSpinner } from '@/components/ui/Feedback';
 import { useCart } from '@/features/cart/CartProvider';
 import { OrderSummary } from '@/features/cart/CartPage';
 import { useFreshCart } from '@/features/cart/useFreshCart';
+import { useCartPricing } from '@/features/cart/useCartPricing';
+import { formatPrice, VERIFICATION_LABEL } from '@/lib/format';
 
 interface ShippingForm {
   customerName: string;
@@ -33,10 +34,11 @@ const fromProfile = (u?: User): ShippingForm => ({
   customerName: u ? [u.firstName, u.lastName].filter(Boolean).join(' ') : '',
   customerPhone: u?.phoneNumber ?? '',
   customerEmail: u?.email ?? '',
-  shippingAddress: u?.address ?? '',
-  shippingCity: u?.city ?? '',
-  shippingState: u?.state && INDIAN_STATES.includes(u.state) ? u.state : 'Maharashtra',
-  shippingZipCode: u?.zipCode ?? '',
+  // Deliveries usually go to the registered shop; the buyer can change it per order.
+  shippingAddress: u?.business?.address ?? '',
+  shippingCity: u?.business?.city ?? '',
+  shippingState: u?.business?.state && INDIAN_STATES.includes(u.business.state) ? u.business.state : 'Maharashtra',
+  shippingZipCode: u?.business?.pincode ?? '',
   notes: '',
 });
 
@@ -72,7 +74,13 @@ function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => v
       navigate(`/account/orders/${order.id}`, { replace: true, state: { placed: true } });
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.code === 'INSUFFICIENT_STOCK') {
+      if (error instanceof ApiError && error.code === 'BELOW_MINIMUM_QUANTITY') {
+        queryClient.invalidateQueries({ queryKey: ['product'] }); // pick up the new minimum
+        setErrors({ form: `${error.message}. Please update your cart.` });
+      } else if (error instanceof ApiError && error.code === 'ACCOUNT_NOT_APPROVED') {
+        queryClient.invalidateQueries({ queryKey: ['me'] });
+        setErrors({ form: error.message });
+      } else if (error instanceof ApiError && error.code === 'INSUFFICIENT_STOCK') {
         queryClient.invalidateQueries({ queryKey: ['product'] }); // re-check stock in the cart
         setErrors({ form: `${error.message}. Please update your cart.` });
       } else {
@@ -109,7 +117,8 @@ function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => v
     });
   };
 
-  const blocked = cart.lines.some((l) => l.stock <= 0 || l.quantity > l.stock);
+  const priced = useCartPricing();
+  const blocked = priced.lines.some((l) => l.stock <= 0 || l.quantity > l.stock || l.belowMinimum);
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[1fr_380px]">
@@ -172,21 +181,21 @@ function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => v
 
       <div className="space-y-4 lg:sticky lg:top-32 lg:self-start">
         <Card className="max-h-80 divide-y divide-stone-100 overflow-y-auto">
-          {cart.lines.map((l) => (
+          {priced.lines.map((l) => (
             <div key={l.productId} className="flex items-center gap-3 p-3">
               <ProductImage src={l.imageUrl} alt={l.name} className="size-12 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{l.name}</p>
-                <p className="text-xs text-stone-500">{l.quantity} × {formatPrice(l.unitPrice)}</p>
+                <p className="text-xs text-stone-500">{l.quantity} × {formatPrice(l.price)}</p>
               </div>
-              <p className="text-sm font-semibold">{formatPrice(l.quantity * l.unitPrice)}</p>
+              <p className="text-sm font-semibold">{formatPrice(l.lineTotal)}</p>
             </div>
           ))}
         </Card>
         <OrderSummary>
-          {blocked && <p className="mt-4 text-sm text-red-600">Some items are out of stock. <Link to="/cart" className="font-semibold underline">Update your cart</Link>.</p>}
-          <Button type="submit" size="lg" className="mt-5 w-full" loading={place.isPending} disabled={blocked} icon={<Lock className="size-4" />}>
-            Place order · {formatPrice(cart.totals.subtotal)}
+          {blocked && <p className="mt-4 text-sm text-red-600">Some items are out of stock or below their minimum order. <Link to="/cart" className="font-semibold underline">Update your cart</Link>.</p>}
+          <Button type="submit" size="lg" className="mt-5 w-full" loading={place.isPending} disabled={blocked || priced.pending} icon={<Lock className="size-4" />}>
+            Place order · {formatPrice(priced.subtotal)}
           </Button>
           <p className="mt-3 text-center text-xs text-stone-500">Final prices and stock are confirmed when you place the order.</p>
         </OrderSummary>
@@ -201,6 +210,19 @@ export default function CheckoutPage() {
   const [placed, setPlaced] = useState(false);
   if (cart.lines.length === 0 && !placed) return <Navigate to="/cart" replace />;
   if (profile.isLoading) return <PageSpinner />;
+  const business = profile.data?.business;
+  if (profile.data?.role === 'CUSTOMER' && !business?.canPurchase && !placed) {
+    return (
+      <div className="container-page py-16">
+        <EmptyState
+          icon={<ShieldAlert className="size-6" />}
+          title="Your business is not approved for ordering yet"
+          description={`Status: ${business ? VERIFICATION_LABEL[business.verificationStatus] : 'unknown'}. Your cart is saved; you can place the order as soon as our team approves your business.`}
+          action={<ButtonLink to="/account/business">View application</ButtonLink>}
+        />
+      </div>
+    );
+  }
   return (
     <div className="container-page py-8">
       <h1 className="mb-6 text-2xl font-bold sm:text-3xl">Checkout</h1>

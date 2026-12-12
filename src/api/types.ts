@@ -11,7 +11,11 @@ export interface Page<T> {
 }
 
 export type Role = 'ADMIN' | 'CUSTOMER';
-export type AccountStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+/** A business's verification status (admins are always APPROVED). */
+export type AccountStatus = 'PENDING' | 'UNDER_REVIEW' | 'INFO_REQUESTED' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+export type BusinessType =
+  | 'BEAUTY_PARLOUR' | 'SALON' | 'SPA' | 'COSMETICS_RETAILER' | 'MAKEUP_ARTIST' | 'DISTRIBUTOR' | 'OTHER';
+export type ReviewAction = 'start-review' | 'request-info' | 'approve' | 'reject' | 'suspend' | 'reinstate';
 
 export interface AuthResponse {
   token: string | null;
@@ -20,8 +24,79 @@ export interface AuthResponse {
   username: string;
   email: string;
   role: Role;
+  accountStatus: AccountStatus;
   message?: string;
-  approvalRequired?: boolean;
+  /** True while the account may not place orders. */
+  approvalRequired: boolean;
+}
+
+export interface Business {
+  id: number;
+  businessName: string;
+  businessType: BusinessType;
+  gstin?: string | null;
+  registrationNumber?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  pincode?: string | null;
+  country: string;
+  verificationStatus: AccountStatus;
+  /** Latest message from the team: reason for rejection/suspension or what to add. */
+  statusNote?: string | null;
+  canPurchase: boolean;
+  /** Name, type, GSTIN and registration number can be changed. */
+  identityEditable: boolean;
+  /** Null means the default tier. */
+  priceTierId?: number | null;
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
+  createdAt?: string | null;
+}
+
+export interface BusinessHistory {
+  id: number;
+  action: string;
+  fromStatus?: AccountStatus | null;
+  toStatus: AccountStatus;
+  note?: string | null;
+  actorName?: string | null;
+  byStaff: boolean;
+  createdAt: string;
+}
+
+export interface BusinessApplication {
+  business: Business;
+  history: BusinessHistory[];
+}
+
+export interface AdminBusiness {
+  business: Business;
+  owner: User | null;
+  history: BusinessHistory[];
+}
+
+export type BusinessStats = Record<AccountStatus | 'total', number>;
+
+export interface BusinessDetailsInput {
+  businessName: string;
+  businessType: BusinessType;
+  gstin?: string | null;
+  registrationNumber?: string | null;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
+export interface RegisterInput {
+  username: string;
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  business: BusinessDetailsInput;
 }
 
 export interface User {
@@ -33,16 +108,10 @@ export interface User {
   phoneNumber?: string | null;
   role: Role;
   isActive: boolean;
-  address?: string | null;
-  city?: string | null;
-  state?: string | null;
-  zipCode?: string | null;
-  country?: string | null;
-  approved: boolean;
   accountStatus: AccountStatus;
-  approvedAt?: string | null;
-  rejectionReason?: string | null;
   createdAt?: string | null;
+  /** Null for admins. */
+  business?: Business | null;
 }
 
 export interface Category {
@@ -68,6 +137,8 @@ export interface Product {
   price: number;
   discountPrice?: number | null;
   stockQuantity: number;
+  /** Smallest quantity per order line. */
+  minOrderQuantity: number;
   imageUrl?: string | null;
   category?: Category | null;
   brand?: Brand | null;
@@ -87,6 +158,7 @@ export interface ProductInput {
   price: number;
   discountPrice?: number | null;
   stockQuantity: number;
+  minOrderQuantity?: number;
   imageUrl?: string;
   categoryId: number;
   brandId: number;
@@ -199,7 +271,91 @@ export interface SalesTrend { dates: string[]; sales: number[] }
 export interface MonthlyComparison { months: string[]; sales: number[] }
 export interface TopProduct { id: number; name: string; soldCount: number; revenue: number; category: string; brand: string }
 export interface BrandPerformance { brands: Record<string, { totalSold: number; totalRevenue: number; productCount: number }> }
-export interface UserStats { total: number; pending: number; approved: number; rejected: number }
+
+// ---- Pricing --------------------------------------------------------------
+
+export interface QuoteLine {
+  productId: number;
+  quantity: number;
+  minOrderQuantity: number;
+  mrp: number;
+  /** Price before the buyer's discount, after any quantity slab. */
+  listUnitPrice: number;
+  priceBreakMinQuantity?: number | null;
+  discountPercent: number;
+  discountLabel?: string | null;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface Quote {
+  /** Null for guests and businesses not yet approved. */
+  tierName?: string | null;
+  lines: QuoteLine[];
+  total: number;
+}
+
+export interface PriceStep { minQuantity: number; unitPrice: number; discountLabel?: string | null }
+
+export interface ProductPricing {
+  productId: number;
+  minOrderQuantity: number;
+  mrp: number;
+  tierName?: string | null;
+  steps: PriceStep[];
+}
+
+export interface PriceTier {
+  id: number;
+  code: string;
+  name: string;
+  discountPercent: number;
+  sortOrder: number;
+  isDefault: boolean;
+  businessCount: number;
+}
+
+export interface PriceTierInput {
+  code: string;
+  name: string;
+  discountPercent: number;
+  sortOrder?: number;
+  isDefault?: boolean;
+}
+
+export interface PriceBreak { minQuantity: number; unitPrice: number }
+
+export type DiscountScope = 'ALL' | 'CATEGORY' | 'BRAND';
+
+export interface DiscountRule {
+  id: number;
+  name: string;
+  scope: DiscountScope;
+  categoryId?: number | null;
+  categoryName?: string | null;
+  brandId?: number | null;
+  brandName?: string | null;
+  priceTierId?: number | null;
+  priceTierName?: string | null;
+  discountPercent: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  isActive: boolean;
+  /** Switched on and inside its dates right now. */
+  live: boolean;
+}
+
+export interface DiscountRuleInput {
+  name: string;
+  scope: DiscountScope;
+  categoryId?: number | null;
+  brandId?: number | null;
+  priceTierId?: number | null;
+  discountPercent: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  isActive: boolean;
+}
 
 export interface BulkUploadResult {
   totalRows?: number;
@@ -240,12 +396,7 @@ export interface AdminInput {
 }
 
 export interface ProfileInput {
-  firstName?: string;
-  lastName?: string;
+  firstName: string;
+  lastName: string;
   phoneNumber?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  zipCode?: string;
-  country?: string;
 }

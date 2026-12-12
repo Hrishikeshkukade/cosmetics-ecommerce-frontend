@@ -11,7 +11,11 @@ export interface CartLine {
   mrp: number;
   stock: number;
   quantity: number;
+  /** Minimum units per order. Missing on carts saved before it existed. */
+  minQty?: number;
 }
+
+export const minQtyOf = (line: Pick<CartLine, 'minQty'>) => Math.max(1, line.minQty ?? 1);
 
 export type CartAction =
   | { type: 'add'; product: Product; quantity: number }
@@ -23,8 +27,9 @@ export type CartAction =
 export const MAX_LINE_QUANTITY = 10000; // backend limit per line
 export const MAX_LINES = 200; // backend limit per order
 
-const clampQty = (quantity: number, stock: number) =>
-  Math.max(1, Math.min(Math.floor(quantity) || 1, stock > 0 ? stock : 1, MAX_LINE_QUANTITY));
+// Never below the minimum order: if stock is short of it the line shows a warning instead.
+const clampQty = (quantity: number, stock: number, minQty = 1) =>
+  Math.max(minQty, Math.min(Math.floor(quantity) || minQty, stock > 0 ? stock : 1, MAX_LINE_QUANTITY));
 
 const lineFrom = (product: Product, quantity: number): CartLine => ({
   productId: product.id,
@@ -34,7 +39,8 @@ const lineFrom = (product: Product, quantity: number): CartLine => ({
   unitPrice: effectivePrice(product),
   mrp: product.price,
   stock: product.stockQuantity,
-  quantity: clampQty(quantity, product.stockQuantity),
+  minQty: Math.max(1, product.minOrderQuantity ?? 1),
+  quantity: clampQty(quantity, product.stockQuantity, Math.max(1, product.minOrderQuantity ?? 1)),
 });
 
 export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
@@ -50,7 +56,7 @@ export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
       return [...lines, lineFrom(action.product, action.quantity)];
     }
     case 'setQuantity':
-      return lines.map((l) => (l.productId === action.productId ? { ...l, quantity: clampQty(action.quantity, l.stock) } : l));
+      return lines.map((l) => (l.productId === action.productId ? { ...l, quantity: clampQty(action.quantity, l.stock, minQtyOf(l)) } : l));
     case 'remove':
       return lines.filter((l) => l.productId !== action.productId);
     case 'refresh': {

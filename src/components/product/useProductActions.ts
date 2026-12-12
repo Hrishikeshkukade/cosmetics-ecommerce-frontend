@@ -24,10 +24,19 @@ export function useAddToCart() {
   const cart = useCart();
   const toast = useToast();
   const navigate = useNavigate();
-  return (product: Product, quantity = 1) => {
+  return (product: Product, quantity?: number) => {
     const inCart = cart.quantityOf(product.id);
+    const moq = Math.max(1, product.minOrderQuantity ?? 1);
+    // The first add starts at the minimum order; later adds top up one at a time.
+    quantity ??= inCart > 0 ? 1 : moq;
+    if (inCart + quantity < moq) quantity = moq - inCart;
     if (inCart + quantity > product.stockQuantity) {
-      toast.error('Not enough stock', `Only ${product.stockQuantity} available${inCart ? `, ${inCart} already in your cart` : ''}.`);
+      toast.error(
+        'Not enough stock',
+        inCart === 0 && moq > product.stockQuantity
+          ? `The minimum order is ${moq}, but only ${product.stockQuantity} are available. Contact us to order this product.`
+          : `Only ${product.stockQuantity} available${inCart ? `, ${inCart} already in your cart` : ''}.`,
+      );
       return;
     }
     cart.add(product, quantity);

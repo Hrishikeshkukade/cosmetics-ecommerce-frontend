@@ -8,11 +8,12 @@ import { Card, CardHeader, OrderStatusBadge, PageHeader, StatCard, Table } from 
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { RevenueLine } from './charts';
 import { fillDays, shortDay } from './chartUtils';
+import { useBusinessStats } from './businessStats';
 
 export default function DashboardPage() {
   const stats = useQuery({ queryKey: ['admin', 'dashboard'], queryFn: adminApi.dashboardStats });
   const revenue = useQuery({ queryKey: ['admin', 'revenue'], queryFn: adminApi.revenueSummary });
-  const users = useQuery({ queryKey: ['admin', 'user-stats'], queryFn: adminApi.userStats });
+  const businesses = useBusinessStats();
   const trend = useQuery({ queryKey: ['admin', 'trend', 30], queryFn: () => adminApi.salesTrend(30) });
   const recent = useQuery({ queryKey: ['admin', 'recent-orders'], queryFn: adminApi.recentOrders });
   const lowStock = useQuery({ queryKey: ['admin', 'low-stock'], queryFn: () => adminApi.lowStock(10) });
@@ -24,10 +25,10 @@ export default function DashboardPage() {
     <>
       <PageHeader title="Dashboard" description="Today at Shree Samarth Distributors." actions={<ButtonLink to="/admin/products/new">Add product</ButtonLink>} />
 
-      {!!users.data?.pending && (
-        <Link to="/admin/customers" className="mb-6 flex items-center gap-3 rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 text-sm text-accent-700 hover:bg-accent-100">
+      {!!businesses.data?.PENDING && (
+        <Link to="/admin/businesses" className="mb-6 flex items-center gap-3 rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 text-sm text-accent-700 hover:bg-accent-100">
           <UserCheck className="size-5" />
-          <span className="flex-1"><strong>{users.data.pending}</strong> business{users.data.pending === 1 ? '' : 'es'} waiting for approval</span>
+          <span className="flex-1"><strong>{businesses.data.PENDING}</strong> business{businesses.data.PENDING === 1 ? '' : 'es'} waiting for review</span>
           <ArrowRight className="size-4" />
         </Link>
       )}

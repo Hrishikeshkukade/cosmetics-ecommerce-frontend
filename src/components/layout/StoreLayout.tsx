@@ -3,13 +3,35 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams, Scrol
 import { Heart, LayoutDashboard, LogOut, Mail, MapPin, Menu as MenuIcon, MessageCircle, Package, Phone, Search, ShoppingCart, User, UserRound } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/features/cart/CartProvider';
-import { useCategories } from '@/api/queries';
+import { useCategories, useProfile } from '@/api/queries';
+import { VERIFICATION_LABEL } from '@/lib/format';
 import { BUSINESS } from '@/lib/config';
 import { cn } from '@/lib/cn';
 import { ButtonLink } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Overlay';
 import { Logo } from './Logo';
 import { Menu, menuItemClass } from './Menu';
+
+/** Signed-in businesses that cannot order yet see why, on every store page. */
+function ApprovalNotice() {
+  const { data: profile } = useProfile();
+  const { pathname } = useLocation();
+  const business = profile?.business;
+  if (profile?.role !== 'CUSTOMER' || !business || business.canPurchase || pathname.startsWith('/account/business')) return null;
+  const message =
+    business.verificationStatus === 'INFO_REQUESTED' ? 'Our team needs more details before approving your business.'
+    : business.verificationStatus === 'REJECTED' ? 'Your business application was not approved.'
+    : business.verificationStatus === 'SUSPENDED' ? 'Ordering is paused for your business.'
+    : 'Your business is being verified. You can browse and fill your cart; ordering opens once approved.';
+  return (
+    <div className="border-t border-amber-200 bg-amber-50 text-amber-900">
+      <p className="container-page py-2 text-sm">
+        <span className="font-semibold">{VERIFICATION_LABEL[business.verificationStatus]}:</span> {message}{' '}
+        <Link to="/account/business" className="font-semibold underline">View application</Link>
+      </p>
+    </div>
+  );
+}
 
 function SearchBox({ className, onDone }: { className?: string; onDone?: () => void }) {
   const navigate = useNavigate();
@@ -179,6 +201,7 @@ function Header() {
           </div>
         </nav>
       </Drawer>
+      <ApprovalNotice />
     </header>
   );
 }

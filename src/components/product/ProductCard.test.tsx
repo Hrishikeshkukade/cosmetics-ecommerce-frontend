@@ -31,4 +31,18 @@ describe('ProductCard', () => {
     await userEvent.click(screen.getByRole('button', { name: /save keratin/i }));
     expect(await screen.findByText('Sign in to save products')).toBeInTheDocument();
   });
+
+  it("shows the buyer's own price when the server quotes a lower one", () => {
+    const quote = { productId: 1, quantity: 1, minOrderQuantity: 1, mrp: 899, listUnitPrice: 799, discountPercent: 10, discountLabel: 'Gold price', unitPrice: 719.1, lineTotal: 719.1 };
+    renderElement(<ProductCard product={product()} quote={quote} />);
+    expect(screen.getByText('Gold price')).toBeInTheDocument();
+    expect(screen.getByText('20% OFF')).toBeInTheDocument();
+  });
+
+  it('shows the minimum order and adds that many at first', async () => {
+    renderElement(<ProductCard product={product({ minOrderQuantity: 6 })} />);
+    expect(screen.getByText('Min. order 6 units')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /add/i }));
+    expect(JSON.parse(localStorage.getItem('ssd.cart.v1')!)[0].quantity).toBe(6);
+  });
 });

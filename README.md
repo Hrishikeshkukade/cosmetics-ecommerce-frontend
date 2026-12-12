@@ -3,7 +3,7 @@
 The customer storefront and admin panel for Shree Samarth Distributors, a B2B
 cosmetics and salon-supplies distributor. Parlours, salons and retailers register,
 get verified by the team, then order at wholesale prices. Staff manage the
-catalogue, orders, customers and support chat from `/admin`.
+catalogue, business verification, B2B pricing, orders and support chat from `/admin`.
 
 It talks to the Spring Boot API in
 [`cosmetics-ecommerce-backend`](https://github.com/Hrishikeshkukade/cosmetics-ecommerce-backend).
@@ -56,14 +56,22 @@ belongs here, because everything in a front-end build is public.
 ## Pages
 
 **Storefront:** home, catalogue (search, category/brand/price/stock filters,
-sorting), product page, brands, contact, cart, checkout (pay on delivery).
+sorting), product page (minimum order, "buy more, pay less" quantity prices),
+brands, contact, cart, checkout (pay on delivery). Prices shown are the
+signed-in business's own (tier discount, quantity slab, promotions), quoted by
+the API; the API prices the order again when it is placed.
 
-**Accounts:** register business, sign in, my orders and order tracking (cancel
-while still pending), saved items, live support chat, profile and password.
+**Accounts:** register business (name, type, optional GSTIN, shop address), sign
+in, my business (verification status, messages from the team, edit and
+resubmit, history), my orders and order tracking (cancel while still pending),
+saved items, live support chat, profile and password. Businesses can sign in
+and fill a cart before approval, but only approved businesses can order.
 
 **Admin (`/admin`, admins only):** dashboard, analytics, orders (status changes
-follow the same rules as the server), customers (approve / reject with reason),
-products (add, edit, low stock), categories, brands, Excel bulk upload, support
+follow the same rules as the server), businesses (review queue: start review,
+ask for more details, approve, reject, suspend, reinstate, assign price tier,
+full history), pricing (price tiers and their discounts, category/brand/store-wide
+promotions), products (add, edit, minimum order, quantity prices, low stock), categories, brands, Excel bulk upload, support
 chat inbox, admin team.
 
 Role checks in the website only decide what is *shown*; every permission is

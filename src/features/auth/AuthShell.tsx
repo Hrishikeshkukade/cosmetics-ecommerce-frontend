@@ -3,12 +3,12 @@ import { BadgeCheck, IndianRupee, Truck } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 
 /** Split layout for sign-in / registration: form on the left, brand panel on the right. */
-export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
+export function AuthShell({ title, subtitle, children, wide = false }: { title: string; subtitle?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col px-6 py-8 sm:px-12">
         <Logo />
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <div className={`mx-auto flex w-full flex-1 flex-col justify-center py-10 ${wide ? 'max-w-xl' : 'max-w-md'}`}>
           <h1 className="text-3xl font-bold">{title}</h1>
           {subtitle && <p className="mt-2 text-stone-600">{subtitle}</p>}
           <div className="mt-8">{children}</div>

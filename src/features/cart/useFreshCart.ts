@@ -3,6 +3,7 @@ import { useQueries } from '@tanstack/react-query';
 import { catalogApi } from '@/api/endpoints';
 import { qk } from '@/api/queries';
 import { useCart } from './CartProvider';
+import { minQtyOf } from './cartReducer';
 
 /**
  * Re-reads every product in the cart so prices and stock shown are current.
@@ -25,7 +26,7 @@ export function useFreshCart() {
       const p = products.find((x) => x.id === l.productId);
       if (!p) return false;
       const unit = p.discountPrice && p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : p.price;
-      return unit !== l.unitPrice || p.stockQuantity < l.quantity || !p.isActive;
+      return unit !== l.unitPrice || p.stockQuantity < l.quantity || !p.isActive || (p.minOrderQuantity ?? 1) !== minQtyOf(l);
     });
     if (changed.length) refresh(products);
     // only when fresh data arrives, not on every cart edit
