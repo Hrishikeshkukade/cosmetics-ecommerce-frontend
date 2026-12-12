@@ -6,7 +6,7 @@ import type {
   MonthlyComparison, MovementFilter, Order, OrderStats, OrderStatus, OrderSummary,
   Page, PriceBreak, PriceTier, PriceTierInput, Product, ProductInput, ProductPricing, ProductSearch, ProductStock,
   ProfileInput, Quote, ReceiveStockInput, RegisterInput, ReviewAction, RevenueSummary, SalesTrend, StockMovement, TopProduct,
-  User, CreateReturnInput, CreditAccountView, CreditSummary, PaymentOptions, ReturnRequest, ReturnStatus,
+  User, AppNotification, EmailLogEntry, NotificationList, CreateReturnInput, CreditAccountView, CreditSummary, PaymentOptions, ReturnRequest, ReturnStatus,
 } from './types';
 
 export const authApi = {
@@ -186,3 +186,12 @@ export const customerApi = {
   cancelReturn: (id: number) => request<ReturnRequest>(`/returns/${id}/cancel`, { method: 'POST' }),
   respondReturn: (id: number, note: string) => request<ReturnRequest>(`/returns/${id}/respond`, { method: 'POST', body: { note } }),
 };
+
+export const notificationApi = {
+  list: (page = 0, size = 10) => request<NotificationList>('/notifications', { query: { page, size } }),
+  unread: () => request<{ unread: number }>('/notifications/unread-count'),
+  read: (id: number) => request<void>(`/notifications/${id}/read`, { method: 'POST' }),
+  readAll: () => request<void>('/notifications/read-all', { method: 'POST' }),
+  emailLog: (status: string, page = 0) => request<Page<EmailLogEntry>>('/admin/email-log', { query: { status, page } }),
+};
+export type { AppNotification };

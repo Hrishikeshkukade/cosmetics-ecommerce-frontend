@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BadgePercent, BarChart3, Boxes, ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu as MenuIcon, MessageCircle, Package, ScrollText, ShieldCheck, ShoppingBag, Store, Tags, Undo2, Upload, Landmark } from 'lucide-react';
+import { BadgePercent, BarChart3, Boxes, ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu as MenuIcon, MessageCircle, Package, ScrollText, ShieldCheck, ShoppingBag, Store, Tags, Undo2, Upload, Landmark, Mail } from 'lucide-react';
 import { chatApi, inventoryApi } from '@/api/endpoints';
 import { useBusinessStats } from './businessStats';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
+import { NotificationBell } from '@/components/layout/NotificationBell';
 import { Logo } from '@/components/layout/Logo';
 import { Drawer } from '@/components/ui/Overlay';
 
@@ -40,6 +41,7 @@ function useNav(): { title: string; items: Item[] }[] {
     { title: 'Settings', items: [
       { to: '/admin/team', label: 'Admin team', icon: ShieldCheck },
       { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
+      { to: '/admin/email-log', label: 'Email log', icon: Mail },
     ] },
   ];
 }
@@ -99,6 +101,7 @@ export default function AdminLayout() {
           <Link to="/" className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 sm:flex">
             <ExternalLink className="size-4" /> View store
           </Link>
+          <NotificationBell />
           <span className="hidden text-sm text-stone-500 md:block">{user?.username}</span>
           <button
             type="button"

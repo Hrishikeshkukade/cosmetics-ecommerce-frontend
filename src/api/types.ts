@@ -685,3 +685,28 @@ export interface CreateReturnInput {
   description?: string;
   items: { orderItemId: number; quantity: number }[];
 }
+
+export interface AppNotification {
+  id: number;
+  type: 'ORDER' | 'RETURN' | 'CREDIT' | 'BUSINESS' | 'STOCK' | string;
+  title: string;
+  message: string;
+  link?: string | null;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface NotificationList {
+  unread: number;
+  notifications: Page<AppNotification>;
+}
+
+export interface EmailLogEntry {
+  id: number;
+  createdAt: string;
+  recipient: string;
+  subject: string;
+  template?: string | null;
+  status: 'SENT' | 'FAILED';
+  error?: string | null;
+}

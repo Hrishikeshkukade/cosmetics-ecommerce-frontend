@@ -7,5 +7,6 @@ backend on :8083 (local profile, `docker compose up postgres mailpit -d`), front
     node e2e/phase4/e2e.cjs     # inventory, FEFO, adjustments, import, alerts, mail
     node e2e/security/e2e.cjs   # sign-in cookie, lockout, email verification, audit page
     node e2e/phase5/e2e.cjs     # credit order, online test payment, lifecycle, invoice PDF, return + refund
+    node e2e/phase6/e2e.cjs     # bell, unread count, plain-word order updates, admin bell, email log
 
 Needs `playwright` and Python 3 with `openpyxl`. Screenshots land beside the script (git-ignored).

@@ -15,6 +15,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Overlay';
 import { Logo } from './Logo';
 import { Menu, menuItemClass } from './Menu';
+import { NotificationBell } from './NotificationBell';
 
 /** Signed-in businesses that cannot order yet see why, on every store page. */
 function ApprovalNotice() {
@@ -176,6 +177,7 @@ function Header() {
               <Heart className="size-5" />
             </Link>
           )}
+          {isAuthenticated && <NotificationBell />}
           <Link to="/cart" className="relative rounded-full p-2 text-stone-600 hover:bg-stone-100 hover:text-stone-900" aria-label={`Cart, ${totals.lines} products`}>
             <ShoppingCart className="size-5" />
             {totals.lines > 0 && (

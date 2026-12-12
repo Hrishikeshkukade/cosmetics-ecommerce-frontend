@@ -81,6 +81,7 @@ export const router = createBrowserRouter([
           // old bookmarks
           { path: 'bulk-upload', element: <Navigate to="/admin/imports" replace /> },
           { path: 'support', element: page(() => import('@/features/admin/SupportPage')) },
+          { path: 'email-log', element: page(() => import('@/features/admin/EmailLogPage')) },
           { path: 'audit', element: page(() => import('@/features/admin/AuditPage')) },
           { path: 'team', element: page(() => import('@/features/admin/TeamPage')) },
           { path: '*', element: page(() => import('@/pages/NotFoundPage')) },
