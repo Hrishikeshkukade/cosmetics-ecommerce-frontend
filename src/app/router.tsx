@@ -1,0 +1,75 @@
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
+import { createBrowserRouter } from 'react-router';
+import { StoreLayout } from '@/components/layout/StoreLayout';
+import { GuestOnly, RequireAdmin, RequireAuth } from '@/components/layout/Guards';
+import { PageSpinner } from '@/components/ui/Feedback';
+import HomePage from '@/features/catalog/HomePage';
+import { RouteError } from './RouteError';
+
+// Everything but the home page is loaded on demand.
+const page = (load: () => Promise<{ default: ComponentType }>) => {
+  const Component = lazy(load);
+  return (
+    <Suspense fallback={<PageSpinner />}>
+      <Component />
+    </Suspense>
+  );
+};
+
+const guard = (Guard: ComponentType<{ children: ReactNode }>, element: ReactNode) => <Guard>{element}</Guard>;
+
+export const router = createBrowserRouter([
+  {
+    errorElement: <RouteError />,
+    children: [
+      {
+        element: <StoreLayout />,
+        children: [
+          { index: true, element: <HomePage /> },
+          { path: 'products', element: page(() => import('@/features/catalog/CataloguePage')) },
+          { path: 'products/:id', element: page(() => import('@/features/catalog/ProductPage')) },
+          { path: 'brands', element: page(() => import('@/features/catalog/BrandsPage')) },
+          { path: 'contact', element: page(() => import('@/features/catalog/ContactPage')) },
+          { path: 'cart', element: page(() => import('@/features/cart/CartPage')) },
+          { path: 'checkout', element: guard(RequireAuth, page(() => import('@/features/checkout/CheckoutPage'))) },
+          {
+            path: 'account',
+            element: guard(RequireAuth, page(() => import('@/features/account/AccountLayout'))),
+            children: [
+              { index: true, element: page(() => import('@/features/account/ProfilePage')) },
+              { path: 'orders', element: page(() => import('@/features/account/OrdersPage')) },
+              { path: 'orders/:id', element: page(() => import('@/features/account/OrderDetailPage')) },
+              { path: 'saved', element: page(() => import('@/features/account/SavedPage')) },
+              { path: 'support', element: page(() => import('@/features/account/SupportPage')) },
+            ],
+          },
+          { path: '*', element: page(() => import('@/pages/NotFoundPage')) },
+        ],
+      },
+      { path: 'login', element: guard(GuestOnly, page(() => import('@/features/auth/LoginPage'))) },
+      { path: 'register', element: guard(GuestOnly, page(() => import('@/features/auth/RegisterPage'))) },
+      { path: 'register/success', element: page(() => import('@/features/auth/RegisterSuccessPage')) },
+      {
+        path: 'admin',
+        element: guard(RequireAdmin, page(() => import('@/features/admin/AdminLayout'))),
+        children: [
+          { index: true, element: page(() => import('@/features/admin/DashboardPage')) },
+          { path: 'orders', element: page(() => import('@/features/admin/OrdersPage')) },
+          { path: 'orders/:id', element: page(() => import('@/features/admin/OrderDetailPage')) },
+          { path: 'products', element: page(() => import('@/features/admin/ProductsPage')) },
+          { path: 'products/new', element: page(() => import('@/features/admin/ProductFormPage')) },
+          { path: 'products/:id/edit', element: page(() => import('@/features/admin/ProductFormPage')) },
+          { path: 'categories', element: page(() => import('@/features/admin/CategoriesPage')) },
+          { path: 'brands', element: page(() => import('@/features/admin/BrandsPage')) },
+          { path: 'customers', element: page(() => import('@/features/admin/CustomersPage')) },
+          { path: 'analytics', element: page(() => import('@/features/admin/AnalyticsPage')) },
+          { path: 'bulk-upload', element: page(() => import('@/features/admin/BulkUploadPage')) },
+          { path: 'support', element: page(() => import('@/features/admin/SupportPage')) },
+          { path: 'team', element: page(() => import('@/features/admin/TeamPage')) },
+          { path: '*', element: page(() => import('@/pages/NotFoundPage')) },
+        ],
+      },
+    ],
+  },
+]);
+

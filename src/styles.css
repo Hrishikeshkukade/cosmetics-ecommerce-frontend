@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------
+   Shree Samarth Distributors — design tokens
+   brand  : deep plum (trust, premium beauty)
+   accent : saffron (offers, highlights)
+   neutral: stone (warm greys)
+--------------------------------------------------------------------- */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-brand-50: #fbf6fa;
+  --color-brand-100: #f5e9f3;
+  --color-brand-200: #ead2e6;
+  --color-brand-300: #d9adcf;
+  --color-brand-400: #c27fb2;
+  --color-brand-500: #a85a96;
+  --color-brand-600: #8c4279;
+  --color-brand-700: #733563;
+  --color-brand-800: #5e2d52;
+  --color-brand-900: #4f2846;
+  --color-brand-950: #2f1228;
+
+  --color-accent-50: #fef8ec;
+  --color-accent-100: #fcecc9;
+  --color-accent-200: #f9d78e;
+  --color-accent-300: #f5bd53;
+  --color-accent-400: #f2a52c;
+  --color-accent-500: #ec8a14;
+  --color-accent-600: #d0670e;
+  --color-accent-700: #ad4910;
+
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.04), 0 1px 3px rgb(28 25 23 / 0.06);
+  --shadow-pop: 0 10px 30px -10px rgb(28 25 23 / 0.25);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-slide-up: slide-up 200ms ease-out;
+  --animate-slide-in-right: slide-in-right 220ms ease-out;
+
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-stone-50 text-stone-800 antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3, h4 { @apply text-stone-900 tracking-tight; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-600; }
+  ::selection { @apply bg-brand-200 text-brand-950; }
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}

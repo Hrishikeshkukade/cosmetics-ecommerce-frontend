@@ -1,0 +1,76 @@
+import type { Product } from '@/api/types';
+import { effectivePrice } from '@/lib/format';
+
+/** A cart line keeps a snapshot for display; the server prices the order itself. */
+export interface CartLine {
+  productId: number;
+  name: string;
+  brandName?: string;
+  imageUrl?: string | null;
+  unitPrice: number;
+  mrp: number;
+  stock: number;
+  quantity: number;
+}
+
+export type CartAction =
+  | { type: 'add'; product: Product; quantity: number }
+  | { type: 'setQuantity'; productId: number; quantity: number }
+  | { type: 'remove'; productId: number }
+  | { type: 'refresh'; products: Product[] }
+  | { type: 'clear' };
+
+export const MAX_LINE_QUANTITY = 10000; // backend limit per line
+export const MAX_LINES = 200; // backend limit per order
+
+const clampQty = (quantity: number, stock: number) =>
+  Math.max(1, Math.min(Math.floor(quantity) || 1, stock > 0 ? stock : 1, MAX_LINE_QUANTITY));
+
+const lineFrom = (product: Product, quantity: number): CartLine => ({
+  productId: product.id,
+  name: product.name,
+  brandName: product.brand?.name,
+  imageUrl: product.imageUrl,
+  unitPrice: effectivePrice(product),
+  mrp: product.price,
+  stock: product.stockQuantity,
+  quantity: clampQty(quantity, product.stockQuantity),
+});
+
+export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
+  switch (action.type) {
+    case 'add': {
+      if (action.product.stockQuantity <= 0) return lines;
+      const existing = lines.find((l) => l.productId === action.product.id);
+      if (existing) {
+        const updated = lineFrom(action.product, existing.quantity + action.quantity);
+        return lines.map((l) => (l.productId === action.product.id ? updated : l));
+      }
+      if (lines.length >= MAX_LINES) return lines;
+      return [...lines, lineFrom(action.product, action.quantity)];
+    }
+    case 'setQuantity':
+      return lines.map((l) => (l.productId === action.productId ? { ...l, quantity: clampQty(action.quantity, l.stock) } : l));
+    case 'remove':
+      return lines.filter((l) => l.productId !== action.productId);
+    case 'refresh': {
+      // Update price/stock snapshots from fresh product data; drop products that no longer exist.
+      const byId = new Map(action.products.map((p) => [p.id, p]));
+      return lines.flatMap((l) => {
+        const p = byId.get(l.productId);
+        if (!p) return [l];
+        if (!p.isActive) return [];
+        return [lineFrom(p, l.quantity)];
+      });
+    }
+    case 'clear':
+      return [];
+  }
+}
+
+export function cartTotals(lines: CartLine[]) {
+  const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+  const mrpTotal = lines.reduce((sum, l) => sum + l.mrp * l.quantity, 0);
+  const units = lines.reduce((sum, l) => sum + l.quantity, 0);
+  return { subtotal, savings: Math.max(0, mrpTotal - subtotal), units, lines: lines.length };
+}
