@@ -1,10 +1,12 @@
 import { request, download } from '@/lib/http';
 import type {
-  AccountStatus, AdminBusiness, AdminInput, AuthResponse, Brand, BrandPerformance, BulkUploadResult,
+  AccountStatus, AdjustStockInput, AdminBusiness, AdminInput, AuthResponse, Batch, Brand, BrandPerformance,
   BusinessApplication, BusinessDetailsInput, BusinessStats, Category, ChatMessage, ChatRoom, CreateOrderInput,
-  DashboardStats, DiscountRule, DiscountRuleInput, MonthlyComparison, Order, OrderStats, OrderStatus, OrderSummary,
-  Page, PriceBreak, PriceTier, PriceTierInput, Product, ProductInput, ProductPricing, ProductSearch, ProfileInput,
-  Quote, RegisterInput, ReviewAction, RevenueSummary, SalesTrend, TopProduct, User,
+  DashboardStats, DiscountRule, DiscountRuleInput, ImportJob, ImportJobSummary, InventoryAlerts, InventorySummary,
+  MonthlyComparison, MovementFilter, Order, OrderStats, OrderStatus, OrderSummary,
+  Page, PriceBreak, PriceTier, PriceTierInput, Product, ProductInput, ProductPricing, ProductSearch, ProductStock,
+  ProfileInput, Quote, ReceiveStockInput, RegisterInput, ReviewAction, RevenueSummary, SalesTrend, StockMovement, TopProduct,
+  User,
 } from './types';
 
 export const authApi = {
@@ -61,7 +63,8 @@ export const adminApi = {
   createProduct: (body: ProductInput) => request<Product>('/admin/products', { method: 'POST', body }),
   updateProduct: (id: number, body: ProductInput) => request<Product>(`/admin/products/${id}`, { method: 'PUT', body }),
   deleteProduct: (id: number) => request<string>(`/admin/products/${id}`, { method: 'DELETE' }),
-  lowStock: (threshold = 10) => request<Product[]>('/admin/products/low-stock', { query: { threshold } }),
+  /** Active products below their own alert level (or the shop default). */
+  lowStock: () => request<Product[]>('/admin/products/low-stock'),
   createCategory: (body: Partial<Category>) => request<Category>('/admin/categories', { method: 'POST', body }),
   updateCategory: (id: number, body: Partial<Category>) => request<Category>(`/admin/categories/${id}`, { method: 'PUT', body }),
   deactivateCategory: (id: number) => request<string>(`/admin/categories/${id}`, { method: 'DELETE' }),
@@ -70,12 +73,6 @@ export const adminApi = {
   updateBrand: (id: number, body: Partial<Brand>) => request<Brand>(`/admin/brands/${id}`, { method: 'PUT', body }),
   deactivateBrand: (id: number) => request<string>(`/admin/brands/${id}`, { method: 'DELETE' }),
   activateBrand: (id: number) => request<string>(`/admin/brands/${id}/activate`, { method: 'PUT' }),
-  uploadProducts: (file: File) => {
-    const form = new FormData();
-    form.append('file', file);
-    return request<BulkUploadResult>('/admin/bulk-upload/products', { method: 'POST', body: form });
-  },
-  downloadTemplate: () => download('/admin/bulk-upload/template', 'product-upload-template.xlsx'),
   // orders
   orders: (page = 0, size = 20, status?: OrderStatus) =>
     status
@@ -121,4 +118,31 @@ export const adminApi = {
   categoryDistribution: () => request<Record<string, number>>('/admin/analytics/category-distribution'),
   brandPerformance: () => request<BrandPerformance>('/admin/analytics/brand-performance'),
   orderStatusDistribution: () => request<Record<string, number>>('/admin/analytics/order-status-distribution'),
+};
+
+export const inventoryApi = {
+  summary: () => request<InventorySummary>('/admin/inventory/summary'),
+  alerts: () => request<InventoryAlerts>('/admin/inventory/alerts'),
+  product: (productId: number) => request<ProductStock>(`/admin/inventory/products/${productId}`),
+  receive: (productId: number, body: ReceiveStockInput) =>
+    request<Batch>(`/admin/inventory/products/${productId}/receipts`, { method: 'POST', body }),
+  adjust: (batchId: number, body: AdjustStockInput) =>
+    request<Batch>(`/admin/inventory/batches/${batchId}/adjustments`, { method: 'POST', body }),
+  movements: ({ page = 0, size = 25, ...filter }: MovementFilter = {}) =>
+    request<Page<StockMovement>>('/admin/inventory/movements', { query: { page, size, ...filter } }),
+};
+
+export const importApi = {
+  template: () => download('/admin/imports/template', 'product-import-template.xlsx'),
+  upload: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<ImportJob>('/admin/imports/products', { method: 'POST', body: form });
+  },
+  recent: () => request<ImportJobSummary[]>('/admin/imports'),
+  get: (id: number) => request<ImportJob>(`/admin/imports/${id}`),
+  confirm: (id: number) => request<ImportJob>(`/admin/imports/${id}/confirm`, { method: 'POST' }),
+  cancel: (id: number) => request<ImportJob>(`/admin/imports/${id}/cancel`, { method: 'POST' }),
+  problems: (id: number, fileName: string) =>
+    download(`/admin/imports/${id}/problems.csv`, `${fileName.replace(/\.xlsx$/i, '')}-problems.csv`),
 };

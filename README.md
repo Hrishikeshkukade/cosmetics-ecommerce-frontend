@@ -3,7 +3,8 @@
 The customer storefront and admin panel for Shree Samarth Distributors, a B2B
 cosmetics and salon-supplies distributor. Parlours, salons and retailers register,
 get verified by the team, then order at wholesale prices. Staff manage the
-catalogue, business verification, B2B pricing, orders and support chat from `/admin`.
+catalogue, stock and expiry dates, business verification, B2B pricing, orders and
+support chat from `/admin`.
 
 It talks to the Spring Boot API in
 [`cosmetics-ecommerce-backend`](https://github.com/Hrishikeshkukade/cosmetics-ecommerce-backend).
@@ -71,8 +72,11 @@ and fill a cart before approval, but only approved businesses can order.
 follow the same rules as the server), businesses (review queue: start review,
 ask for more details, approve, reject, suspend, reinstate, assign price tier,
 full history), pricing (price tiers and their discounts, category/brand/store-wide
-promotions), products (add, edit, minimum order, quantity prices, low stock), categories, brands, Excel bulk upload, support
-chat inbox, admin team.
+promotions), products (SKU, minimum order, quantity prices, low-stock alert level),
+**inventory** (stock by batch and expiry date, receive stock, adjustments with a
+reason, full stock history, reorder and expiry alerts), **product import** (Excel
+template, preview of every change and problem before anything is saved, progress,
+problems download), categories, brands, support chat inbox, admin team.
 
 Role checks in the website only decide what is *shown*; every permission is
 enforced again by the API.

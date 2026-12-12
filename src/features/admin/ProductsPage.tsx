@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Search, Star, Trash2, Upload } from 'lucide-react';
+import { Boxes, Pencil, Plus, Search, Star, Trash2, Upload } from 'lucide-react';
 import { adminApi, catalogApi } from '@/api/endpoints';
 import { useBrands, useCategories } from '@/api/queries';
 import type { Product } from '@/api/types';
@@ -17,9 +17,10 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { useConfirm } from '@/components/ui/Overlay';
 
 function LowStockTable() {
-  const low = useQuery({ queryKey: ['admin', 'low-stock'], queryFn: () => adminApi.lowStock(10) });
+  const low = useQuery({ queryKey: ['admin', 'low-stock'], queryFn: adminApi.lowStock });
+  if (low.error) return <div className="p-5"><ErrorState error={low.error} onRetry={() => low.refetch()} /></div>;
   if (low.isLoading) return <div className="p-5"><Skeleton className="h-40" /></div>;
-  if (!low.data?.length) return <div className="p-5"><EmptyState title="Nothing is running low" description="Every product has more than 10 units in stock." /></div>;
+  if (!low.data?.length) return <div className="p-5"><EmptyState title="Nothing is running low" description="Every product is at or above its low-stock alert level." /></div>;
   return <ProductRows products={low.data} />;
 }
 
@@ -53,7 +54,7 @@ function ProductRows({ products, dim }: { products: Product[]; dim?: boolean }) 
                     <span className="max-w-xs truncate">{p.name}</span>
                     {p.isFeatured && <Star className="size-3.5 shrink-0 fill-accent-400 text-accent-400" aria-label="Featured" />}
                   </Link>
-                  <p className="text-xs text-stone-500">{p.brand?.name ?? '—'}</p>
+                  <p className="text-xs text-stone-500"><span className="font-mono">{p.sku}</span> · {p.brand?.name ?? '—'}</p>
                 </div>
               </div>
             </td>
@@ -63,12 +64,15 @@ function ProductRows({ products, dim }: { products: Product[]; dim?: boolean }) 
               {effectivePrice(p) < p.price && <p className="text-xs text-stone-400 line-through">{formatPrice(p.price)}</p>}
             </td>
             <td className="text-right">
-              <span className={p.stockQuantity === 0 ? 'font-bold text-red-600' : p.stockQuantity <= 10 ? 'font-semibold text-amber-700' : 'font-medium'}>{formatNumber(p.stockQuantity)}</span>
+              <Link to={`/admin/products/${p.id}/stock`} className={p.stockQuantity === 0 ? 'font-bold text-red-600 hover:underline' : 'font-medium hover:text-brand-800 hover:underline'} title="Batches and stock history">
+                {p.stockQuantity === 0 ? 'Out of stock' : formatNumber(p.stockQuantity)}
+              </Link>
             </td>
             <td className="text-right text-stone-600">{formatNumber(p.soldCount)}</td>
             <td>
               <div className="flex justify-end gap-1">
-                <Link to={`/admin/products/${p.id}/edit`} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900" aria-label={`Edit ${p.name}`}><Pencil className="size-4" /></Link>
+                <Link to={`/admin/products/${p.id}/stock`} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900" aria-label={`Stock of ${p.name}`} title="Stock"><Boxes className="size-4" /></Link>
+                <Link to={`/admin/products/${p.id}/edit`} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900" aria-label={`Edit ${p.name}`} title="Edit"><Pencil className="size-4" /></Link>
                 <button
                   type="button"
                   className="rounded-lg p-2 text-stone-500 hover:bg-red-50 hover:text-red-600"
@@ -116,7 +120,7 @@ export default function ProductsPage() {
         description={products.data && !lowOnly ? `${formatNumber(products.data.totalElements)} products in the catalogue` : 'Manage your catalogue'}
         actions={
           <>
-            <ButtonLink to="/admin/bulk-upload" variant="outline" icon={<Upload className="size-4" />}>Bulk upload</ButtonLink>
+            <ButtonLink to="/admin/imports" variant="outline" icon={<Upload className="size-4" />}>Import products</ButtonLink>
             <ButtonLink to="/admin/products/new" icon={<Plus className="size-4" />}>Add product</ButtonLink>
           </>
         }
@@ -132,7 +136,7 @@ export default function ProductsPage() {
                 setKeyword(e.target.value);
                 set({ q: e.target.value.trim() || undefined });
               }}
-              placeholder="Search by name or description"
+              placeholder="Search by name, SKU or description"
               aria-label="Search products"
               disabled={lowOnly}
               className="h-10 w-full rounded-lg border border-stone-300 pl-9 pr-3 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-stone-100"
@@ -148,7 +152,7 @@ export default function ProductsPage() {
           </Select>
           <Select className="w-40" value={lowOnly ? 'low' : ''} onChange={(e) => set({ stock: e.target.value || undefined })} aria-label="Filter by stock">
             <option value="">Any stock</option>
-            <option value="low">Low stock (≤ 10)</option>
+            <option value="low">Below alert level</option>
           </Select>
         </div>
 

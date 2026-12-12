@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { StoreLayout } from '@/components/layout/StoreLayout';
 import { GuestOnly, RequireAdmin, RequireAuth } from '@/components/layout/Guards';
 import { PageSpinner } from '@/components/ui/Feedback';
@@ -56,17 +56,22 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: page(() => import('@/features/admin/DashboardPage')) },
           { path: 'orders', element: page(() => import('@/features/admin/OrdersPage')) },
+          { path: 'orders/by-number/:number', element: page(() => import('@/features/admin/OrderByNumberPage')) },
           { path: 'orders/:id', element: page(() => import('@/features/admin/OrderDetailPage')) },
           { path: 'products', element: page(() => import('@/features/admin/ProductsPage')) },
           { path: 'products/new', element: page(() => import('@/features/admin/ProductFormPage')) },
           { path: 'products/:id/edit', element: page(() => import('@/features/admin/ProductFormPage')) },
+          { path: 'products/:id/stock', element: page(() => import('@/features/admin/ProductStockPage')) },
+          { path: 'inventory', element: page(() => import('@/features/admin/InventoryPage')) },
           { path: 'categories', element: page(() => import('@/features/admin/CategoriesPage')) },
           { path: 'brands', element: page(() => import('@/features/admin/BrandsPage')) },
           { path: 'businesses', element: page(() => import('@/features/admin/BusinessesPage')) },
           { path: 'businesses/:id', element: page(() => import('@/features/admin/BusinessDetailPage')) },
           { path: 'pricing', element: page(() => import('@/features/admin/PricingPage')) },
           { path: 'analytics', element: page(() => import('@/features/admin/AnalyticsPage')) },
-          { path: 'bulk-upload', element: page(() => import('@/features/admin/BulkUploadPage')) },
+          { path: 'imports', element: page(() => import('@/features/admin/ImportPage')) },
+          // old bookmarks
+          { path: 'bulk-upload', element: <Navigate to="/admin/imports" replace /> },
           { path: 'support', element: page(() => import('@/features/admin/SupportPage')) },
           { path: 'team', element: page(() => import('@/features/admin/TeamPage')) },
           { path: '*', element: page(() => import('@/pages/NotFoundPage')) },

@@ -13,11 +13,26 @@ export const formatPrice = (value: number | null | undefined) => {
 export const formatCompactPrice = (value: number | null | undefined) => inrCompact.format(Number(value ?? 0));
 export const formatNumber = (value: number | null | undefined) => num.format(Number(value ?? 0));
 
-/** Backend sends LocalDateTime without zone, e.g. "2026-12-12T08:47:34.123". */
-const toDate = (value: string | Date) => (value instanceof Date ? value : new Date(value));
+/**
+ * The backend sends timestamps without a zone, e.g. "2026-12-12T08:47:34.123",
+ * and they are UTC: read them as UTC so they show in the visitor's own time.
+ */
+const toDate = (value: string | Date) =>
+  value instanceof Date ? value : new Date(/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value) ? `${value}Z` : value);
 
 export const formatDate = (value?: string | null) =>
   value ? toDate(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
+/**
+ * A date without a time ("2027-03-31", e.g. an expiry date). Read as a calendar
+ * day: `new Date("2027-03-31")` would be UTC midnight and show the previous
+ * day west of Greenwich.
+ */
+export const formatDay = (value?: string | null) => {
+  const m = value?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return value ? formatDate(value) : '—';
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
 
 export const formatDateTime = (value?: string | null) =>
   value ? toDate(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';

@@ -1,14 +1,15 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, IndianRupee, Package, ShoppingBag, UserCheck } from 'lucide-react';
-import { adminApi } from '@/api/endpoints';
+import { AlertTriangle, ArrowRight, CalendarClock, IndianRupee, Package, ShoppingBag, UserCheck } from 'lucide-react';
+import { adminApi, inventoryApi } from '@/api/endpoints';
 import { formatDateTime, formatNumber, formatPrice } from '@/lib/format';
 import { ButtonLink } from '@/components/ui/Button';
-import { Card, CardHeader, OrderStatusBadge, PageHeader, StatCard, Table } from '@/components/ui/Display';
+import { Badge, Card, CardHeader, OrderStatusBadge, PageHeader, StatCard, Table } from '@/components/ui/Display';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { RevenueLine } from './charts';
 import { fillDays, shortDay } from './chartUtils';
 import { useBusinessStats } from './businessStats';
+import { ALERT_REASON } from './inventory';
 
 export default function DashboardPage() {
   const stats = useQuery({ queryKey: ['admin', 'dashboard'], queryFn: adminApi.dashboardStats });
@@ -16,7 +17,8 @@ export default function DashboardPage() {
   const businesses = useBusinessStats();
   const trend = useQuery({ queryKey: ['admin', 'trend', 30], queryFn: () => adminApi.salesTrend(30) });
   const recent = useQuery({ queryKey: ['admin', 'recent-orders'], queryFn: adminApi.recentOrders });
-  const lowStock = useQuery({ queryKey: ['admin', 'low-stock'], queryFn: () => adminApi.lowStock(10) });
+  const alerts = useQuery({ queryKey: ['inventory', 'alerts'], queryFn: inventoryApi.alerts });
+  const expiringSoon = alerts.data?.expiring.filter((b) => b.daysToExpiry <= 30) ?? [];
 
   if (stats.error) return <ErrorState error={stats.error} onRetry={() => stats.refetch()} />;
   const s = stats.data;
@@ -41,7 +43,7 @@ export default function DashboardPage() {
             <StatCard label="Revenue this month" value={formatPrice(revenue.data.month)} hint={`Today ${formatPrice(revenue.data.today)} · paid orders`} icon={<IndianRupee className="size-5" />} />
             <StatCard label="Orders" value={formatNumber(s.totalOrders)} hint={`${formatNumber(s.pendingOrders)} waiting to be confirmed`} icon={<ShoppingBag className="size-5" />} tone="accent" />
             <StatCard label="Active products" value={formatNumber(s.totalProducts)} hint={`${formatNumber(s.outOfStockProducts)} out of stock`} icon={<Package className="size-5" />} tone="success" />
-            <StatCard label="Low stock" value={formatNumber(s.lowStockProducts)} hint="Products needing a reorder" icon={<AlertTriangle className="size-5" />} tone="danger" />
+            <StatCard label="Low stock" value={formatNumber(s.lowStockProducts)} hint="Below their alert level" icon={<AlertTriangle className="size-5" />} tone="danger" />
           </>
         )}
       </div>
@@ -80,20 +82,29 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Low stock" description="10 units or fewer" action={<Link to="/admin/products?stock=low" className="text-sm font-semibold text-brand-700">Products →</Link>} />
-          {lowStock.data?.length ? (
+          <CardHeader title="Stock alerts" description="Reorder soon" action={<Link to="/admin/inventory" className="text-sm font-semibold text-brand-700">Inventory →</Link>} />
+          {expiringSoon.length > 0 && (
+            <Link to="/admin/inventory" className="mx-5 mt-4 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 hover:bg-amber-100">
+              <CalendarClock className="size-4 shrink-0" />
+              <span><strong>{formatNumber(expiringSoon.reduce((n, b) => n + b.quantityRemaining, 0))}</strong> units in {expiringSoon.length} batch{expiringSoon.length === 1 ? '' : 'es'} expire within 30 days</span>
+            </Link>
+          )}
+          {alerts.data?.stock.length ? (
             <ul className="divide-y divide-stone-100">
-              {lowStock.data.slice(0, 8).map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                  <Link to={`/admin/products/${p.id}/edit`} className="min-w-0 truncate text-sm font-medium hover:text-brand-800">{p.name}</Link>
-                  <span className={p.stockQuantity === 0 ? 'text-sm font-bold text-red-600' : 'text-sm font-semibold text-amber-700'}>
-                    {p.stockQuantity === 0 ? 'Out of stock' : `${p.stockQuantity} left`}
+              {alerts.data.stock.slice(0, 8).map((a) => (
+                <li key={a.productId} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <Link to={`/admin/products/${a.productId}/stock`} className="min-w-0 truncate text-sm font-medium hover:text-brand-800">{a.name}</Link>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className={a.stockQuantity === 0 ? 'text-sm font-bold text-red-600' : 'text-sm font-semibold text-stone-700'}>
+                      {a.stockQuantity === 0 ? '0 left' : `${formatNumber(a.stockQuantity)} left`}
+                    </span>
+                    <Badge tone={ALERT_REASON[a.reason].tone}>{ALERT_REASON[a.reason].label}</Badge>
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="p-5 text-sm text-stone-500">{lowStock.isLoading ? 'Loading…' : 'All products are well stocked.'}</p>
+            <p className="p-5 text-sm text-stone-500">{alerts.isLoading ? 'Loading…' : alerts.error ? 'Stock alerts could not be loaded.' : 'All products are well stocked.'}</p>
           )}
         </Card>
       </div>

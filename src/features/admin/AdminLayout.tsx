@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BadgePercent, BarChart3, ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu as MenuIcon, MessageCircle, Package, ShieldCheck, ShoppingBag, Store, Tags, Upload } from 'lucide-react';
-import { chatApi } from '@/api/endpoints';
+import { BadgePercent, BarChart3, Boxes, ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu as MenuIcon, MessageCircle, Package, ShieldCheck, ShoppingBag, Store, Tags, Upload } from 'lucide-react';
+import { chatApi, inventoryApi } from '@/api/endpoints';
 import { useBusinessStats } from './businessStats';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
@@ -15,6 +15,8 @@ function useNav(): { title: string; items: Item[] }[] {
   const stats = useBusinessStats(60_000);
   const rooms = useQuery({ queryKey: ['admin', 'chat-rooms'], queryFn: chatApi.rooms, refetchInterval: 15_000 });
   const unread = rooms.data?.reduce((n, r) => n + (r.unreadCount ?? 0), 0) ?? 0;
+  const summary = useQuery({ queryKey: ['inventory', 'summary'], queryFn: inventoryApi.summary, refetchInterval: 5 * 60_000 });
+  const stockAlerts = summary.data ? summary.data.outOfStock + summary.data.batchesExpiringIn30Days : 0;
   return [
     { title: 'Overview', items: [
       { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -27,10 +29,11 @@ function useNav(): { title: string; items: Item[] }[] {
     ] },
     { title: 'Catalogue', items: [
       { to: '/admin/products', label: 'Products', icon: Package },
+      { to: '/admin/inventory', label: 'Inventory', icon: Boxes, badge: stockAlerts },
       { to: '/admin/categories', label: 'Categories', icon: FolderTree },
       { to: '/admin/brands', label: 'Brands', icon: Tags },
       { to: '/admin/pricing', label: 'Pricing & discounts', icon: BadgePercent },
-      { to: '/admin/bulk-upload', label: 'Bulk upload', icon: Upload },
+      { to: '/admin/imports', label: 'Import products', icon: Upload },
     ] },
     { title: 'Settings', items: [{ to: '/admin/team', label: 'Admin team', icon: ShieldCheck }] },
   ];

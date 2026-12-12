@@ -132,13 +132,18 @@ export interface Brand {
 
 export interface Product {
   id: number;
+  /** Stock-keeping unit, unique. Generated (SSD-000123) when not given. */
+  sku: string;
   name: string;
   description?: string | null;
   price: number;
   discountPrice?: number | null;
+  /** Sellable units: the sum of the product's batches. Changed only through inventory. */
   stockQuantity: number;
   /** Smallest quantity per order line. */
   minOrderQuantity: number;
+  /** Per-product low-stock alert level; null means the shop-wide default. */
+  lowStockThreshold?: number | null;
   imageUrl?: string | null;
   category?: Category | null;
   brand?: Brand | null;
@@ -157,8 +162,10 @@ export interface ProductInput {
   description?: string;
   price: number;
   discountPrice?: number | null;
-  stockQuantity: number;
+  /** Empty on create: the next SSD-000123 number. Empty on update: unchanged. */
+  sku?: string;
   minOrderQuantity?: number;
+  lowStockThreshold?: number | null;
   imageUrl?: string;
   categoryId: number;
   brandId: number;
@@ -357,12 +364,179 @@ export interface DiscountRuleInput {
   isActive: boolean;
 }
 
-export interface BulkUploadResult {
-  totalRows?: number;
-  successCount: number;
-  errorCount: number;
+// ---------------------------------------------------------------- inventory
+
+export type BatchStatus = 'AVAILABLE' | 'EXPIRING_SOON' | 'EXPIRED' | 'EMPTY';
+export type MovementType = 'OPENING' | 'RECEIPT' | 'SALE' | 'SALE_CANCELLED' | 'ADJUSTMENT' | 'EXPIRED';
+export type AdjustmentReason = 'DAMAGED' | 'LOST' | 'FOUND' | 'COUNT_CORRECTION' | 'RETURNED_TO_SUPPLIER' | 'SAMPLE' | 'OTHER';
+export type StockAlertReason = 'OUT_OF_STOCK' | 'BELOW_ALERT_LEVEL' | 'RUNNING_OUT';
+
+export interface Batch {
+  id: number;
+  batchNumber: string;
+  /** Date only, "2027-03-31"; null = does not expire. */
+  expiryDate: string | null;
+  daysToExpiry: number | null;
+  status: BatchStatus;
+  quantityReceived: number;
+  quantityRemaining: number;
+  unitCost: number | null;
+  supplier: string | null;
+  receivedAt: string;
+}
+
+export interface StockMovement {
+  id: number;
+  createdAt: string;
+  productId: number;
+  productName: string;
+  sku: string;
+  batchId: number | null;
+  batchNumber: string | null;
+  type: MovementType;
+  /** Signed: positive adds stock, negative removes it. */
+  quantity: number;
+  balanceAfter: number;
+  reason: AdjustmentReason | null;
+  note: string | null;
+  /** Order number for sales and cancellations. */
+  reference: string | null;
+  actorName: string | null;
+}
+
+export interface ProductStock {
+  productId: number;
+  name: string;
+  sku: string;
+  isActive: boolean;
+  stockQuantity: number;
+  alertLevel: number;
+  usesDefaultAlertLevel: boolean;
+  minOrderQuantity: number;
+  batches: Batch[];
+  recentMovements: StockMovement[];
+}
+
+export interface StockAlert {
+  productId: number;
+  name: string;
+  sku: string;
+  stockQuantity: number;
+  alertLevel: number;
+  soldLast30Days: number;
+  averagePerDay: number;
+  /** Days the stock lasts at the last 30 days' pace; null when nothing sold. */
+  daysOfCover: number | null;
+  reason: StockAlertReason;
+}
+
+export interface ExpiringBatch {
+  batchId: number;
+  productId: number;
+  productName: string;
+  sku: string;
+  batchNumber: string;
+  expiryDate: string;
+  daysToExpiry: number;
+  quantityRemaining: number;
+}
+
+export interface InventoryAlerts {
+  stock: StockAlert[];
+  expiring: ExpiringBatch[];
+  recentlyExpired: StockMovement[];
+}
+
+export interface InventorySummary {
+  outOfStock: number;
+  belowAlertLevel: number;
+  runningOut: number;
+  batchesExpiringIn30Days: number;
+  unitsExpiringIn30Days: number;
+  unitsExpiredLast30Days: number;
+  stockValueAtCost: number;
+}
+
+export interface ReceiveStockInput {
+  batchNumber: string;
+  expiryDate?: string | null;
+  quantity: number;
+  unitCost?: number | null;
+  supplier?: string;
+  note?: string;
+}
+
+export interface AdjustStockInput {
+  change: number;
+  reason: AdjustmentReason;
+  note?: string;
+}
+
+export interface MovementFilter {
+  productId?: number;
+  type?: MovementType;
+  /** Date only, inclusive. */
+  from?: string;
+  to?: string;
+  reference?: string;
+  page?: number;
+  size?: number;
+}
+
+// ---------------------------------------------------------------- product import
+
+export type ImportStatus = 'PREVIEW' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+
+export interface ImportRow {
+  row: number;
+  action: 'CREATE' | 'UPDATE';
+  status: 'VALID' | 'INVALID' | 'IMPORTED' | 'FAILED';
+  sku: string | null;
+  name: string | null;
+  category: string | null;
+  brand: string | null;
+  mrp: number | null;
+  receiveQuantity: number | null;
+  batchNumber: string | null;
+  expiryDate: string | null;
   errors: string[];
-  [key: string]: unknown;
+}
+
+export interface ImportJob {
+  id: number;
+  fileName: string;
+  status: ImportStatus;
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  createRows: number;
+  updateRows: number;
+  receiveRows: number;
+  receiveUnits: number;
+  processedRows: number;
+  importedRows: number;
+  failedRows: number;
+  failureMessage: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  /** First 200 rows with problems; problemCount has the total. */
+  problems: ImportRow[];
+  problemCount: number;
+  /** First valid rows, to show what will be imported. */
+  sample: ImportRow[];
+}
+
+export interface ImportJobSummary {
+  id: number;
+  fileName: string;
+  status: ImportStatus;
+  totalRows: number;
+  errorRows: number;
+  importedRows: number;
+  failedRows: number;
+  createdAt: string;
+  finishedAt: string | null;
 }
 
 export interface ChatRoom {

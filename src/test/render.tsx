@@ -35,6 +35,7 @@ export const renderElement = (element: ReactElement) => renderApp([{ path: '*', 
 
 export const product = (overrides: Partial<Product> = {}): Product => ({
   id: 1,
+  sku: 'SSD-000001',
   name: 'Keratin Shampoo 1L',
   price: 899,
   discountPrice: 799,
