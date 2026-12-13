@@ -4,7 +4,7 @@ The full project status, roadmap and owner to-do list live in the **backend repo
 `cosmetics-ecommerce-backend/docs/PROJECT_STATUS.md`. This file only lists what the frontend contains.
 **Update it (and the backend one) after every piece of work.**
 
-Last updated: after Phase 7 (backend-only: no frontend change) and the free-scheme work.
+Last updated: after Phase 9 (assistant) and the Medivision file exchange.
 
 ## Areas
 | Area | Where | State |
@@ -15,15 +15,17 @@ Last updated: after Phase 7 (backend-only: no frontend change) and the free-sche
 | Credit (customer) | `src/features/credit` | `/account/credit` (limit, outstanding, available, overdue, ledger). |
 | Admin | `src/features/admin` | Orders (new Packed / Out for delivery steps, history, invoice), returns (`ReturnsAdminPages.tsx`), credit (`CreditAdminPages.tsx`), products (GST % + HSN), businesses, pricing, inventory, imports, audit, team. |
 | Notifications | `src/components/layout/NotificationBell.tsx`, `features/admin/EmailLogPage.tsx` | Bell in the shop and admin headers (polls every 30 s), admin `/admin/email-log`. |
+| Assistant | `features/assistant/AssistantPage.tsx` (routes `/account/assistant`, `/admin/assistant`), `ProductPage` "Customers also buy" | Done. Cards/tables come from the server; Add to cart and "Add all to cart…" (with confirmation) are the only ways anything reaches the cart. e2e `e2e/phase9`. |
+| Medivision exchange | `OrdersPage` (Export for billing software, Excel/CSV), `ImportPage` (accepts .xlsx/.xls/.csv) | Done. |
 | Free scheme | `ProductFormPage` (Scheme: buy / get free, both or neither), `cartReducer.freeUnits`, cart, checkout, product page, order detail pages | Done. Server decides and enforces stock (409); the UI does not clamp quantity to stock minus free units. |
 | Auth/session | `src/lib/session.ts`, `auth.tsx`, `http.ts` | Memory-only access token, silent refresh from the HttpOnly cookie. |
 
 ## Commands
 ```
 npm ci
-npm run lint && npx tsc -b --noEmit && npm test && npm run build     # 71 tests
+npm run lint && npx tsc -b --noEmit && npm test && npm run build     # 74 tests
 VITE_API_BASE_URL=http://localhost:8083/api npm run build && npx vite preview --port 5173
-NODE_PATH=$(npm root -g) node e2e/phase5/e2e.cjs     # also e2e/phase6, e2e/phase4, e2e/security (needs the backend stack, see e2e/README.md)
+NODE_PATH=$(npm root -g) node e2e/phase5/e2e.cjs     # also e2e/phase9, e2e/phase6, e2e/phase4, e2e/security (needs the backend stack, see e2e/README.md)
 ```
 
 ## Conventions

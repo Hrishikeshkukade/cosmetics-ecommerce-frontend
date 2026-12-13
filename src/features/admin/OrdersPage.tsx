@@ -1,14 +1,51 @@
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ShoppingBag } from 'lucide-react';
+import { Download, ShoppingBag } from 'lucide-react';
 import { adminApi } from '@/api/endpoints';
 import type { OrderStatus } from '@/api/types';
 import { formatDateTime, formatPrice, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/format';
 import { Badge, Card, OrderStatusBadge, PageHeader, Table } from '@/components/ui/Display';
 import { Pagination, Tabs } from '@/components/ui/Controls';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/lib/toast';
+import { ApiError } from '@/lib/http';
 
 const STATUSES: (OrderStatus | 'ALL')[] = ['ALL', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+
+const isoDay = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+/** Download the web orders as a sheet for the billing software (Medivision). */
+function ExportPanel() {
+  const toast = useToast();
+  const today = isoDay(new Date());
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
+  const [busy, setBusy] = useState(false);
+  const run = async (format: 'xlsx' | 'csv') => {
+    setBusy(true);
+    try {
+      await adminApi.exportOrders(from, to, format);
+    } catch (e) {
+      toast.error('Could not export', e instanceof ApiError ? e.message : 'Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card className="mb-4 flex flex-wrap items-end gap-3 p-4">
+      <div className="min-w-48 flex-1">
+        <p className="font-semibold">Export for billing software</p>
+        <p className="text-sm text-stone-600">One row per product, ready to enter in Medivision.</p>
+      </div>
+      <label className="text-sm">From<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="mt-1 block h-10 rounded-lg border border-stone-300 px-2" /></label>
+      <label className="text-sm">To<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="mt-1 block h-10 rounded-lg border border-stone-300 px-2" /></label>
+      <Button icon={<Download className="size-4" />} loading={busy} disabled={!from || !to} onClick={() => run('xlsx')}>Excel</Button>
+      <Button variant="secondary" loading={busy} disabled={!from || !to} onClick={() => run('csv')}>CSV</Button>
+    </Card>
+  );
+}
 
 export default function OrdersPage() {
   const [params, setParams] = useSearchParams();
@@ -38,6 +75,7 @@ export default function OrdersPage() {
   return (
     <>
       <PageHeader title="Orders" description="Confirm, pack and ship customer orders." />
+      <ExportPanel />
       <Card>
         <div className="px-2 pt-2">
           <Tabs value={status} onChange={setStatus} items={STATUSES.map((s) => ({ value: s, label: s === 'ALL' ? 'All' : ORDER_STATUS_LABEL[s], count: counts[s] }))} />

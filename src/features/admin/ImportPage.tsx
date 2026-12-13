@@ -35,7 +35,7 @@ function UploadCard({ onUploaded }: { onUploaded: (job: ImportJob) => void }) {
     setProblem(null);
     upload.reset();
     if (!f) return;
-    if (!f.name.toLowerCase().endsWith('.xlsx')) return setProblem('Choose an Excel file (.xlsx). Older .xls files must be saved as .xlsx first.');
+    if (!/\.(xlsx|xls|csv)$/i.test(f.name)) return setProblem('Choose an Excel file (.xlsx or .xls) or a .csv file.');
     if (f.size > MAX_MB * 1024 * 1024) return setProblem(`The file is larger than ${MAX_MB} MB.`);
     upload.mutate(f);
   };
@@ -62,7 +62,7 @@ function UploadCard({ onUploaded }: { onUploaded: (job: ImportJob) => void }) {
             <Button variant="outline" className="mt-3" onClick={() => inputRef.current?.click()}>Choose file</Button>
           </>
         )}
-        <input ref={inputRef} type="file" aria-label="Excel file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={inputRef} type="file" aria-label="Excel file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {problem && <div className="mt-4"><FormAlert>{problem}</FormAlert></div>}
       {upload.isError && <div className="mt-4"><FormAlert>{errorMessage(upload.error, 'The file could not be read.')}</FormAlert></div>}

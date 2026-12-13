@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/auth';
+import { assistantApi } from '@/api/endpoints';
 import type { PriceStep } from '@/api/types';
 import { formatPrice } from '@/lib/format';
 import { useProductPricing, useQuote } from '@/features/pricing/usePricing';
@@ -38,6 +41,32 @@ function PriceLadder({ steps, current }: { steps: PriceStep[]; current: number }
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** "Customers also buy": the server explains each suggestion (needs a signed-in user for prices). */
+function AlsoBought({ productId }: { productId: number }) {
+  const { isAuthenticated } = useAuth();
+  const { data } = useQuery({
+    queryKey: ['assistant', 'also-bought', productId],
+    queryFn: () => assistantApi.recommendations([productId]),
+    enabled: isAuthenticated,
+    staleTime: 5 * 60_000,
+  });
+  if (!data?.length) return null;
+  return (
+    <section className="mt-16">
+      <h2 className="mb-4 text-2xl font-bold">Customers also buy</h2>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {data.slice(0, 4).map((p) => (
+          <li key={p.id} className="rounded-xl border border-stone-200 p-3">
+            <Link to={`/products/${p.id}`} className="font-semibold text-brand-800 hover:underline">{p.name}</Link>
+            <p className="text-sm text-stone-600">{formatPrice(p.unitPrice)}{p.minOrderQuantity > 1 ? ` · min. ${p.minOrderQuantity}` : ''}</p>
+            {p.reason && <p className="mt-1 text-xs text-stone-500">{p.reason}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -227,6 +256,7 @@ export default function ProductPage() {
         </div>
       </div>
 
+      <AlsoBought productId={product.id} />
       {product.category && <Related categoryId={product.category.id} productId={product.id} />}
     </div>
   );

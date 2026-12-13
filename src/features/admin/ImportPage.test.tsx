@@ -58,10 +58,10 @@ describe('ImportPage', () => {
     expect(calls).toContain('POST /admin/imports/5/confirm');
   });
 
-  it('refuses a file that is not .xlsx without uploading it', async () => {
+  it('refuses a file that is not a spreadsheet without uploading it', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(200, []));
     renderApp([{ path: '/admin/imports', element: <ImportPage /> }], '/admin/imports');
-    await userEvent.upload(screen.getByLabelText('Excel file'), new File(['a,b'], 'stock.csv', { type: 'text/csv' }), { applyAccept: false });
+    await userEvent.upload(screen.getByLabelText('Excel file'), new File(['a,b'], 'stock.pdf', { type: 'application/pdf' }), { applyAccept: false });
     expect(await screen.findByText(/Choose an Excel file/)).toBeInTheDocument();
     expect(fetch.mock.calls.every(([u]) => !String(u).endsWith('/admin/imports/products'))).toBe(true);
   });

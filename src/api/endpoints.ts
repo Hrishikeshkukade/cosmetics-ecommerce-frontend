@@ -1,6 +1,6 @@
 import { request, download, type Query } from '@/lib/http';
 import type {
-  AccountStatus, AdjustStockInput, AdminBusiness, AdminInput, AuthResponse, Batch, Brand, BrandPerformance,
+  AccountStatus, AssistantAnswer, AssistantProduct, AdjustStockInput, AdminBusiness, AdminInput, AuthResponse, Batch, Brand, BrandPerformance,
   BusinessApplication, BusinessDetailsInput, BusinessStats, Category, ChatMessage, ChatRoom, CreateOrderInput,
   AuditEntry, DashboardStats, DiscountRule, DiscountRuleInput, ImportJob, ImportJobSummary, InventoryAlerts, InventorySummary,
   MonthlyComparison, MovementFilter, Order, OrderStats, OrderStatus, OrderSummary,
@@ -33,6 +33,12 @@ export const pricingApi = {
   quote: (items: { productId: number; quantity: number }[]) =>
     request<Quote>('/pricing/quote', { method: 'POST', body: { items } }),
   product: (productId: number) => request<ProductPricing>(`/pricing/products/${productId}`),
+};
+
+export const assistantApi = {
+  chat: (message: string) => request<AssistantAnswer>('/assistant/chat', { method: 'POST', body: { message } }),
+  recommendations: (productIds?: number[]) =>
+    request<AssistantProduct[]>('/assistant/recommendations', { query: productIds?.length ? { productIds: productIds.join(',') } : {} }),
 };
 
 export const catalogApi = {
@@ -88,6 +94,8 @@ export const adminApi = {
     status
       ? request<Page<Order>>(`/admin/orders/status/${status}`, { query: { page, size } })
       : request<Page<Order>>('/admin/orders', { query: { page, size } }),
+  exportOrders: (from: string, to: string, format: 'xlsx' | 'csv') =>
+    download(`/admin/orders/export?from=${from}&to=${to}&format=${format}`, `web-orders-${from}-to-${to}.${format}`),
   recentOrders: () => request<OrderSummary[]>('/admin/orders/recent'),
   updateOrderStatus: (id: number, status: OrderStatus, reason?: string) =>
     request<Order>(`/admin/orders/${id}/status`, { method: 'PUT', body: { status, reason: reason || null } }),

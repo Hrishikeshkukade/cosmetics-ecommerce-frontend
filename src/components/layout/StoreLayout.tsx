@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams, ScrollRestoration } from 'react-router';
-import { Heart, LayoutDashboard, LogOut, Mail, MapPin, Menu as MenuIcon, MessageCircle, Package, Phone, Search, ShoppingCart, User, UserRound } from 'lucide-react';
+import { Heart, LayoutDashboard, LogOut, Mail, MapPin, Menu as MenuIcon, MessageCircle, Package, Phone, Search, ShoppingCart, Sparkles, User, UserRound } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { authApi } from '@/api/endpoints';
 import { useAuth } from '@/lib/auth';
@@ -119,6 +119,7 @@ function AccountMenu() {
         <Link to="/admin" role="menuitem" className={menuItemClass}><LayoutDashboard className="size-4" />Admin panel</Link>
       )}
       <Link to="/account/orders" role="menuitem" className={menuItemClass}><Package className="size-4" />My orders</Link>
+      {!isAdmin && <Link to="/account/assistant" role="menuitem" className={menuItemClass}><Sparkles className="size-4" />Assistant</Link>}
       <Link to="/account/saved" role="menuitem" className={menuItemClass}><Heart className="size-4" />Saved items</Link>
       <Link to="/account/support" role="menuitem" className={menuItemClass}><MessageCircle className="size-4" />Support chat</Link>
       <Link to="/account" role="menuitem" className={menuItemClass}><UserRound className="size-4" />Profile & settings</Link>

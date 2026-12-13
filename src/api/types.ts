@@ -717,3 +717,31 @@ export interface EmailLogEntry {
   status: 'SENT' | 'FAILED';
   error?: string | null;
 }
+
+/* ---- assistant (Phase 9). All facts shown here come from the server's tools, not from generated text. ---- */
+export interface AssistantProduct {
+  id: number;
+  sku: string;
+  name: string;
+  brand: string | null;
+  category: string | null;
+  size: string | null;
+  unitPrice: number;
+  mrp: number;
+  minOrderQuantity: number;
+  inStock: number;
+  scheme: string | null;
+  reason: string | null;
+}
+export interface AssistantTable { title: string; columns: string[]; rows: string[][] }
+export interface AssistantBundleItem { product: AssistantProduct; quantity: number; lineTotal: number }
+export interface AssistantProposal { title: string; items: AssistantBundleItem[]; total: number; budget: number; notFound: string[] }
+export interface AssistantAnswer {
+  text: string;
+  products: AssistantProduct[];
+  table: AssistantTable | null;
+  proposal: AssistantProposal | null;
+  engine: 'RULES' | 'LLM';
+  toolsUsed: string[];
+  refused: boolean;
+}
