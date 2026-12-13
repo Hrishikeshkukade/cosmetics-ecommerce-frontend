@@ -37,7 +37,7 @@ export default function OrdersPage() {
             </div>
             <div className="flex items-center gap-3">
               <p className="text-lg font-bold">{formatPrice(order.totalAmount)}</p>
-              <ChevronRight className="size-5 text-stone-400" />
+              <ChevronRight className="size-5 text-stone-500" />
             </div>
           </Card>
         </Link>

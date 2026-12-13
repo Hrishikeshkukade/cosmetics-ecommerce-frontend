@@ -110,7 +110,7 @@ function SampleTable({ rows }: { rows: ImportRow[] }) {
             <td className="tabular-nums text-stone-500">{r.row}</td>
             <td><Badge tone={r.action === 'CREATE' ? 'success' : 'info'}>{r.action === 'CREATE' ? 'New' : 'Update'}</Badge></td>
             <td className="font-mono text-xs">{r.sku ?? 'auto'}</td>
-            <td className="max-w-56 truncate">{r.name ?? <span className="text-stone-400">unchanged</span>}</td>
+            <td className="max-w-56 truncate">{r.name ?? <span className="text-stone-500">unchanged</span>}</td>
             <td className="text-stone-600">{[r.category, r.brand].filter(Boolean).join(' · ') || '—'}</td>
             <td className="text-right">{r.mrp != null ? formatPrice(r.mrp) : '—'}</td>
             <td className="text-right whitespace-nowrap">
@@ -274,7 +274,7 @@ export default function ImportPage() {
   return (
     <>
       <PageHeader title="Import products" description="Add or update many products and receive stock from one Excel sheet (up to 5,000 rows)." />
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           {jobId ? (
             <JobView key={jobId} jobId={jobId} onDone={() => open()} />

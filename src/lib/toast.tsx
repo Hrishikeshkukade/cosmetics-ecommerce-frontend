@@ -87,7 +87,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   </button>
                 )}
               </div>
-              <button type="button" onClick={() => dismiss(t.id)} className="text-stone-400 hover:text-stone-600" aria-label="Dismiss">
+              <button type="button" onClick={() => dismiss(t.id)} className="text-stone-500 hover:text-stone-600" aria-label="Dismiss">
                 <X className="size-4" />
               </button>
             </div>

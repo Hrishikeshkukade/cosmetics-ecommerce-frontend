@@ -61,7 +61,7 @@ function ProductRows({ products, dim }: { products: Product[]; dim?: boolean }) 
             <td className="text-stone-600">{p.category?.name ?? '—'}</td>
             <td className="text-right">
               <p className="font-semibold">{formatPrice(effectivePrice(p))}</p>
-              {effectivePrice(p) < p.price && <p className="text-xs text-stone-400 line-through">{formatPrice(p.price)}</p>}
+              {effectivePrice(p) < p.price && <p className="text-xs text-stone-500 line-through">{formatPrice(p.price)}</p>}
             </td>
             <td className="text-right">
               <Link to={`/admin/products/${p.id}/stock`} className={p.stockQuantity === 0 ? 'font-bold text-red-600 hover:underline' : 'font-medium hover:text-brand-800 hover:underline'} title="Batches and stock history">
@@ -128,7 +128,7 @@ export default function ProductsPage() {
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-100 p-4">
           <div className="relative min-w-56 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-500" />
             <input
               type="search"
               value={keyword}

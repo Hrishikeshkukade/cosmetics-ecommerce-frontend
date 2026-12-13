@@ -33,7 +33,7 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
         <span className={cn('relative rounded-full p-2 hover:bg-stone-100', tone === 'dark' ? 'text-stone-600 hover:text-stone-900' : 'text-stone-600')}>
           <Bell className="size-5" />
           {count > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold leading-5 text-white">
+            <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-accent-700 px-1 text-[11px] font-bold leading-5 text-white">
               {count > 99 ? '99+' : count}
             </span>
           )}
@@ -57,7 +57,7 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-stone-900">{n.title}</span>
                   <span className="block text-sm text-stone-600">{n.message}</span>
-                  <span className="mt-0.5 block text-xs text-stone-400">{formatDateTime(n.createdAt)}</span>
+                  <span className="mt-0.5 block text-xs text-stone-500">{formatDateTime(n.createdAt)}</span>
                 </span>
               </span>
             </button>

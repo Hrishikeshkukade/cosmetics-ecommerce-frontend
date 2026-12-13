@@ -79,7 +79,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <h2 className="text-lg font-semibold">{title}</h2>
             {description && <p className="mt-0.5 text-sm text-stone-500">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} className="-mr-2 rounded-lg p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-600" aria-label="Close">
+          <button type="button" onClick={onClose} className="-mr-2 rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-600" aria-label="Close">
             <X className="size-5" />
           </button>
         </div>
@@ -107,7 +107,7 @@ export function Drawer({ open, onClose, title, children, side = 'right' }: { ope
       >
         <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="-mr-2 rounded-lg p-2 text-stone-400 hover:bg-stone-100" aria-label="Close">
+          <button type="button" onClick={onClose} className="-mr-2 rounded-lg p-2 text-stone-500 hover:bg-stone-100" aria-label="Close">
             <X className="size-5" />
           </button>
         </div>

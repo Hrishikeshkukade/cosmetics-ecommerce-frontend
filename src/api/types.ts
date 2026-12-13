@@ -745,3 +745,18 @@ export interface AssistantAnswer {
   toolsUsed: string[];
   refused: boolean;
 }
+
+/* ---- dashboards (Phase 10) ---- */
+export interface DashboardOrder { id: number; orderNumber: string; status: OrderStatus; total: number; createdAt: string; items: number }
+export interface BusinessDashboard {
+  spendThisMonth: number;
+  spendLastMonth: number;
+  openOrders: number;
+  lastOrderDate: string | null;
+  currentOrders: DashboardOrder[];
+  recentOrders: DashboardOrder[];
+  monthlySpend: { month: string; total: number }[];
+  topBrands: { brand: string; total: number }[];
+  frequentProducts: { productId: number; name: string; units: number; orders: number; lastOrdered: string | null }[];
+}
+export interface Growth { orderDates: string[]; orderCounts: number[]; registrationMonths: string[]; registrationCounts: number[] }

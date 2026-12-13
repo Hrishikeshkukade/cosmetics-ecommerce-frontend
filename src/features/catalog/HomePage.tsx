@@ -38,7 +38,7 @@ function Hero() {
     <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 text-white">
       <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-accent-500/20 blur-3xl" aria-hidden />
       <div className="pointer-events-none absolute -bottom-32 left-1/3 size-96 rounded-full bg-brand-500/30 blur-3xl" aria-hidden />
-      <div className="container-page relative grid items-center gap-12 py-16 lg:grid-cols-[1.15fr_1fr] lg:py-24">
+      <div className="container-page relative grid items-center gap-12 py-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-24">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-100 ring-1 ring-white/20">
             <BadgeCheck className="size-4 text-accent-300" /> Trusted B2B cosmetics distributor

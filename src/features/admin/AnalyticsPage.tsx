@@ -73,7 +73,7 @@ export default function AnalyticsPage() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="Top products" description="By units sold" />
           {top.data?.length ? (
@@ -82,7 +82,7 @@ export default function AnalyticsPage() {
               <tbody>
                 {top.data.map((p, i) => (
                   <tr key={p.id}>
-                    <td className="text-stone-400">{i + 1}</td>
+                    <td className="text-stone-500">{i + 1}</td>
                     <td><p className="font-medium">{p.name}</p><p className="text-xs text-stone-500">{p.brand} · {p.category}</p></td>
                     <td className="text-right">{formatNumber(p.soldCount)}</td>
                     <td className="text-right font-semibold">{formatPrice(p.revenue)}</td>

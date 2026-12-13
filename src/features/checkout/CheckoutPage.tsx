@@ -139,7 +139,7 @@ function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => v
   const blocked = priced.lines.some((l) => l.stock <= 0 || l.quantity > l.stock || l.belowMinimum);
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[1fr_380px]">
+    <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-6">
         {errors.form && <FormAlert>{errors.form}</FormAlert>}
 

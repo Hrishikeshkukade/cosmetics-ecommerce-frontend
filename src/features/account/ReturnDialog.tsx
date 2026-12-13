@@ -51,7 +51,7 @@ export function ReturnDialog({ order, open, onClose }: { order: Order; open: boo
         <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
           {order.orderItems.map((i) => (
             <li key={i.id} className="flex items-center gap-3 p-3 text-sm">
-              <span className="min-w-0 flex-1 truncate">{i.productName} <span className="text-stone-400">(bought {i.quantity})</span></span>
+              <span className="min-w-0 flex-1 truncate">{i.productName} <span className="text-stone-500">(bought {i.quantity})</span></span>
               <Input
                 type="number" min={0} max={i.quantity} aria-label={`Units of ${i.productName} to return`} className="w-20"
                 value={qty[i.id] ?? 0}

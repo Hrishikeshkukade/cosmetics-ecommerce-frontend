@@ -26,7 +26,7 @@ export default function ReturnsPage() {
               <p className="flex flex-wrap items-center gap-2 font-semibold">{r.returnNumber} <ReturnStatusBadge status={r.status} /></p>
               <p className="mt-1 text-sm text-stone-500">Order {r.orderNumber} · {formatDate(r.createdAt)} · {RETURN_REASON_LABEL[r.reason]}</p>
             </div>
-            <ChevronRight className="size-5 text-stone-400" />
+            <ChevronRight className="size-5 text-stone-500" />
           </Card>
         </Link>
       ))}

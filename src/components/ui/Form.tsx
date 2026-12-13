@@ -3,7 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 const control =
-  'block w-full rounded-lg border bg-white px-3 text-sm text-stone-900 placeholder:text-stone-400 shadow-sm transition-colors focus:outline-none focus:ring-2 disabled:bg-stone-100 disabled:text-stone-500';
+  'block w-full rounded-lg border bg-white px-3 text-sm text-stone-900 placeholder:text-stone-500 shadow-sm transition-colors focus:outline-none focus:ring-2 disabled:bg-stone-100 disabled:text-stone-500';
 const ok = 'border-stone-300 focus:border-brand-600 focus:ring-brand-600/20';
 const bad = 'border-red-400 focus:border-red-500 focus:ring-red-500/20';
 

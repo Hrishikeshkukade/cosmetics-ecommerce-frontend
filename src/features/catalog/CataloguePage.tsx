@@ -57,7 +57,7 @@ function FilterPanel({ params, set, categories, brands }: { params: URLSearchPar
           }}
         >
           <Input type="number" min={0} inputMode="numeric" placeholder="Min" value={min} onChange={(e) => setMin(e.target.value)} aria-label="Minimum price" />
-          <span className="text-stone-400">–</span>
+          <span className="text-stone-500">–</span>
           <Input type="number" min={0} inputMode="numeric" placeholder="Max" value={max} onChange={(e) => setMax(e.target.value)} aria-label="Maximum price" />
           <Button type="submit" variant="outline" size="md" className="shrink-0 px-3">Go</Button>
         </form>

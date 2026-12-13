@@ -29,7 +29,7 @@ export function PriceTag({ product, quote, size = 'md' }: { product: Pick<Produc
       <span className={cn('font-bold text-stone-900', size === 'lg' ? 'text-3xl' : 'text-lg')}>{formatPrice(price)}</span>
       {off > 0 && (
         <>
-          <span className={cn('text-stone-400 line-through', size === 'lg' ? 'text-lg' : 'text-sm')}>{formatPrice(product.price)}</span>
+          <span className={cn('text-stone-500 line-through', size === 'lg' ? 'text-lg' : 'text-sm')}>{formatPrice(product.price)}</span>
           <span className={cn('font-semibold text-emerald-700', size === 'lg' ? 'text-base' : 'text-xs')}>{off}% off</span>
         </>
       )}
@@ -54,7 +54,7 @@ export function ProductCard({ product, quote }: { product: Product; quote?: Quot
       <Link to={`/products/${product.id}`} className="relative block aspect-square overflow-hidden bg-stone-100">
         <ProductImage src={product.imageUrl} alt={product.name} className="size-full transition-transform duration-300 group-hover:scale-[1.03]" />
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
-          {off > 0 && <span className="rounded-md bg-accent-500 px-2 py-0.5 text-xs font-bold text-white">{off}% OFF</span>}
+          {off > 0 && <span className="rounded-md bg-accent-700 px-2 py-0.5 text-xs font-bold text-white">{off}% OFF</span>}
           {soldOut && <span className="rounded-md bg-stone-900/80 px-2 py-0.5 text-xs font-semibold text-white">Sold out</span>}
         </div>
       </Link>

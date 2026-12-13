@@ -20,7 +20,7 @@ export function Pagination({ page, totalPages, onChange }: { page: number; total
       </button>
       {items.map((item, i) =>
         item === 'gap' ? (
-          <span key={`gap-${i}`} className="px-1 text-stone-400">…</span>
+          <span key={`gap-${i}`} className="px-1 text-stone-500">…</span>
         ) : (
           <button
             key={item}

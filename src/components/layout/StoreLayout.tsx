@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams, ScrollRestoration } from 'react-router';
 import { Heart, LayoutDashboard, LogOut, Mail, MapPin, Menu as MenuIcon, MessageCircle, Package, Phone, Search, ShoppingCart, Sparkles, User, UserRound } from 'lucide-react';
-import { useMutation } from '@tanstack/react-query';
-import { authApi } from '@/api/endpoints';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { authApi, catalogApi } from '@/api/endpoints';
+import { useDebounced } from '@/lib/useDebounced';
 import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/http';
 import { useToast } from '@/lib/toast';
@@ -71,24 +72,67 @@ function SearchBox({ className, onDone }: { className?: string; onDone?: () => v
     setValue(current);
   }
 
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const term = useDebounced(value.trim(), 250);
+  const suggestions = useQuery({
+    queryKey: ['search-suggest', term],
+    queryFn: () => catalogApi.search({ keyword: term, size: 5 }),
+    enabled: term.length >= 2,
+    staleTime: 60_000,
+  });
+  const items = term.length >= 2 ? suggestions.data?.content ?? [] : [];
+  const showList = open && items.length > 0;
+  const listId = useId();
+
+  const go = (path: string) => {
+    setOpen(false);
+    setActive(-1);
+    navigate(path);
+    onDone?.();
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (showList && active >= 0 && items[active]) return go(`/products/${items[active].id}`);
     const q = value.trim();
-    navigate(q ? `/products?q=${encodeURIComponent(q)}` : '/products');
-    onDone?.();
+    go(q ? `/products?q=${encodeURIComponent(q)}` : '/products');
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') { setOpen(false); setActive(-1); }
+    else if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); setOpen(true); setActive((i) => (i + 1) % items.length); }
+    else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); setActive((i) => (i <= 0 ? items.length - 1 : i - 1)); }
   };
 
   return (
-    <form role="search" onSubmit={submit} className={cn('relative', className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden />
+    <form role="search" onSubmit={submit} className={cn('relative', className)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-500" aria-hidden />
       <input
         type="search"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
+        autoComplete="off"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => { setValue(e.target.value); setOpen(true); setActive(-1); }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={onKeyDown}
         placeholder="Search products, brands…"
         aria-label="Search products"
-        className="h-10 w-full rounded-full border border-stone-300 bg-stone-50 pl-9 pr-4 text-sm placeholder:text-stone-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+        className="h-10 w-full rounded-full border border-stone-300 bg-stone-50 pl-9 pr-4 text-sm placeholder:text-stone-500 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/20"
       />
+      <ul id={listId} role="listbox" aria-label="Product suggestions" hidden={!showList} className="absolute left-0 right-0 top-full z-40 mt-1 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg">
+        {items.map((p, i) => (
+          <li key={p.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
+            <Link to={`/products/${p.id}`} tabIndex={-1} onClick={() => go(`/products/${p.id}`)} onMouseDown={(e) => e.preventDefault()}
+              className={cn('flex items-center justify-between gap-3 px-3 py-2 text-sm', i === active ? 'bg-brand-50' : 'hover:bg-stone-50')}>
+              <span className="min-w-0 truncate">{p.name}</span>
+              <span className="shrink-0 text-xs text-stone-500">{p.brand?.name ?? ''}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </form>
   );
 }
@@ -118,6 +162,7 @@ function AccountMenu() {
       {isAdmin && (
         <Link to="/admin" role="menuitem" className={menuItemClass}><LayoutDashboard className="size-4" />Admin panel</Link>
       )}
+      {!isAdmin && <Link to="/account/dashboard" role="menuitem" className={menuItemClass}><LayoutDashboard className="size-4" />My dashboard</Link>}
       <Link to="/account/orders" role="menuitem" className={menuItemClass}><Package className="size-4" />My orders</Link>
       {!isAdmin && <Link to="/account/assistant" role="menuitem" className={menuItemClass}><Sparkles className="size-4" />Assistant</Link>}
       <Link to="/account/saved" role="menuitem" className={menuItemClass}><Heart className="size-4" />Saved items</Link>
@@ -182,7 +227,7 @@ function Header() {
           <Link to="/cart" className="relative rounded-full p-2 text-stone-600 hover:bg-stone-100 hover:text-stone-900" aria-label={`Cart, ${totals.lines} products`}>
             <ShoppingCart className="size-5" />
             {totals.lines > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold leading-5 text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-accent-700 px-1 text-[11px] font-bold leading-5 text-white">
                 {totals.lines > 99 ? '99+' : totals.lines}
               </span>
             )}
@@ -205,7 +250,7 @@ function Header() {
           ))}
           {!!categories?.length && (
             <>
-              <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-stone-400">Categories</p>
+              <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-stone-500">Categories</p>
               {categories.map((c) => (
                 <Link key={c.id} to={`/products?category=${c.id}`} className="rounded-lg px-3 py-2 text-sm text-stone-700 hover:bg-stone-100">{c.name}</Link>
               ))}

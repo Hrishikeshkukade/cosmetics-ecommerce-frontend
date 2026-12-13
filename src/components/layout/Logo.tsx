@@ -11,7 +11,7 @@ export function Logo({ to = '/', compact = false, light = false }: { to?: string
       {!compact && (
         <span className="leading-tight">
           <span className={cn('block text-[15px] font-bold', light ? 'text-white' : 'text-brand-900')}>Shree Samarth</span>
-          <span className={cn('block text-[11px] font-semibold uppercase tracking-[0.14em]', light ? 'text-brand-200' : 'text-stone-500')}>Distributors</span>
+          <span className={cn('block text-[11px] font-semibold uppercase tracking-[0.14em]', light ? 'text-brand-200' : 'text-stone-600')}>Distributors</span>
         </span>
       )}
     </Link>

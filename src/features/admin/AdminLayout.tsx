@@ -67,7 +67,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               >
                 <Icon className="size-4" />
                 <span className="flex-1">{label}</span>
-                {!!badge && <span className="rounded-full bg-accent-500 px-2 py-0.5 text-[11px] font-bold text-white">{badge}</span>}
+                {!!badge && <span className="rounded-full bg-accent-700 px-2 py-0.5 text-[11px] font-bold text-white">{badge}</span>}
               </NavLink>
             ))}
           </div>

@@ -1,9 +1,10 @@
 import { NavLink, Outlet } from 'react-router';
-import { Heart, Landmark, MessageCircle, Package, Sparkles, Store, Undo2, UserRound } from 'lucide-react';
+import { Heart, LayoutDashboard, Landmark, MessageCircle, Package, Sparkles, Store, Undo2, UserRound } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 
 const LINKS = [
+  { to: '/account/dashboard', label: 'Dashboard', icon: LayoutDashboard, customerOnly: true },
   { to: '/account/business', label: 'My business', icon: Store, customerOnly: true },
   { to: '/account/orders', label: 'Orders', icon: Package },
   { to: '/account/returns', label: 'Returns', icon: Undo2, customerOnly: true },

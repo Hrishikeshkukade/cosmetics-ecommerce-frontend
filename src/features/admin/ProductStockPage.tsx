@@ -79,7 +79,7 @@ export default function ProductStockPage() {
             </thead>
             <tbody>
               {batches.map((b) => (
-                <tr key={b.id} className={cn(b.status === 'EMPTY' && 'text-stone-400')}>
+                <tr key={b.id} className={cn(b.status === 'EMPTY' && 'text-stone-500')}>
                   <td className="font-mono text-sm font-semibold">{b.batchNumber}</td>
                   <td className="whitespace-nowrap">
                     {b.expiryDate ? formatDay(b.expiryDate) : '—'}

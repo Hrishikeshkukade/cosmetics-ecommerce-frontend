@@ -212,7 +212,7 @@ function ProductForm({ product, breaks }: { product?: Product; breaks: PriceBrea
   const off = discountPercent(preview);
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6 xl:grid-cols-[1fr_320px]">
+    <form onSubmit={submit} noValidate className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-6">
         {errors.form && <FormAlert>{errors.form}</FormAlert>}
         <Card>

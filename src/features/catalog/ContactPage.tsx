@@ -17,7 +17,7 @@ export default function ContactPage() {
   return (
     <div className="container-page py-10">
       <PageHeader title="Contact us" description="Questions about products, bulk orders or your account? We are happy to help." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid gap-4 sm:grid-cols-2">
           {items.map(({ icon: Icon, label, value, href }) => (
             <Card key={label} className="flex items-start gap-4 p-5">

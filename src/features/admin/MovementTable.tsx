@@ -40,7 +40,7 @@ export function MovementTable({ movements, showProduct, dim }: { movements: Stoc
               )}
               {m.reason && <span className="font-medium">{REASON_LABEL[m.reason]}</span>}
               {m.note && <span className="block truncate text-stone-500" title={m.note}>{m.note}</span>}
-              {m.actorName && <span className="block text-xs text-stone-400">by {m.actorName}</span>}
+              {m.actorName && <span className="block text-xs text-stone-500">by {m.actorName}</span>}
             </td>
           </tr>
         ))}

@@ -1,6 +1,6 @@
 import { request, download, type Query } from '@/lib/http';
 import type {
-  AccountStatus, AssistantAnswer, AssistantProduct, AdjustStockInput, AdminBusiness, AdminInput, AuthResponse, Batch, Brand, BrandPerformance,
+  AccountStatus, BusinessDashboard, Growth, AssistantAnswer, AssistantProduct, AdjustStockInput, AdminBusiness, AdminInput, AuthResponse, Batch, Brand, BrandPerformance,
   BusinessApplication, BusinessDetailsInput, BusinessStats, Category, ChatMessage, ChatRoom, CreateOrderInput,
   AuditEntry, DashboardStats, DiscountRule, DiscountRuleInput, ImportJob, ImportJobSummary, InventoryAlerts, InventorySummary,
   MonthlyComparison, MovementFilter, Order, OrderStats, OrderStatus, OrderSummary,
@@ -33,6 +33,10 @@ export const pricingApi = {
   quote: (items: { productId: number; quantity: number }[]) =>
     request<Quote>('/pricing/quote', { method: 'POST', body: { items } }),
   product: (productId: number) => request<ProductPricing>(`/pricing/products/${productId}`),
+};
+
+export const accountApi = {
+  dashboard: () => request<BusinessDashboard>('/account/dashboard'),
 };
 
 export const assistantApi = {
@@ -146,6 +150,7 @@ export const adminApi = {
   // analytics
   dashboardStats: () => request<DashboardStats>('/admin/analytics/dashboard-stats'),
   revenueSummary: () => request<RevenueSummary>('/admin/analytics/revenue-summary'),
+  growth: (days = 30, months = 6) => request<Growth>('/admin/analytics/growth', { query: { days, months } }),
   salesTrend: (days = 30) => request<SalesTrend>('/admin/analytics/sales-trend', { query: { days } }),
   monthly: (months = 6) => request<MonthlyComparison>('/admin/analytics/monthly-comparison', { query: { months } }),
   topProducts: (limit = 10) => request<TopProduct[]>('/admin/analytics/top-products', { query: { limit } }),

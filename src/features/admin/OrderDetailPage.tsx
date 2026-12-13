@@ -87,7 +87,7 @@ export default function AdminOrderDetailPage() {
         <div className="px-5 py-6"><OrderTimeline status={o.status} /></div>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <CardHeader title="Items" description={`${o.orderItems.length} products · ${o.orderItems.reduce((n, i) => n + i.quantity, 0)} units`} />
           <Table>
@@ -118,10 +118,10 @@ export default function AdminOrderDetailPage() {
           <Card className="p-5">
             <h3 className="font-semibold">Customer</h3>
             <ul className="mt-3 space-y-2 text-sm text-stone-700">
-              <li className="flex gap-2"><User className="mt-0.5 size-4 shrink-0 text-stone-400" />{o.customerName} <span className="text-stone-400">(@{o.username})</span></li>
-              <li className="flex gap-2"><Phone className="mt-0.5 size-4 shrink-0 text-stone-400" /><a href={`tel:${o.customerPhone}`} className="hover:underline">{o.customerPhone}</a></li>
-              {o.customerEmail && <li className="flex gap-2"><Mail className="mt-0.5 size-4 shrink-0 text-stone-400" /><a href={`mailto:${o.customerEmail}`} className="break-all hover:underline">{o.customerEmail}</a></li>}
-              <li className="flex gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-stone-400" />{o.shippingAddress}, {o.shippingCity}, {o.shippingState} {o.shippingZipCode}, {o.shippingCountry}</li>
+              <li className="flex gap-2"><User className="mt-0.5 size-4 shrink-0 text-stone-500" />{o.customerName} <span className="text-stone-500">(@{o.username})</span></li>
+              <li className="flex gap-2"><Phone className="mt-0.5 size-4 shrink-0 text-stone-500" /><a href={`tel:${o.customerPhone}`} className="hover:underline">{o.customerPhone}</a></li>
+              {o.customerEmail && <li className="flex gap-2"><Mail className="mt-0.5 size-4 shrink-0 text-stone-500" /><a href={`mailto:${o.customerEmail}`} className="break-all hover:underline">{o.customerEmail}</a></li>}
+              <li className="flex gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-stone-500" />{o.shippingAddress}, {o.shippingCity}, {o.shippingState} {o.shippingZipCode}, {o.shippingCountry}</li>
             </ul>
           </Card>
           <Card className="p-5">

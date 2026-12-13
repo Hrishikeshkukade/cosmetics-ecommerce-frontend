@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { ORDER_STATUS_LABEL, VERIFICATION_LABEL } from '@/lib/format';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-2xl border border-stone-200 bg-white shadow-card', className)} {...rest} />;
+  return <div className={cn('min-w-0 rounded-2xl border border-stone-200 bg-white shadow-card', className)} {...rest} />;
 }
 
 export function CardHeader({ title, description, action, className }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {
@@ -108,8 +108,8 @@ export function StatCard({ label, value, hint, icon, tone = 'brand' }: { label: 
 /** Table wrapper that scrolls horizontally on small screens. */
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('overflow-x-auto', className)}>
-      <table className="w-full min-w-max text-left text-sm [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-stone-500 [&_thead]:bg-stone-50 [&_tbody_tr]:border-t [&_tbody_tr]:border-stone-100 [&_tbody_tr:hover]:bg-stone-50/60">
+    <div className={cn("overflow-x-auto", className)} tabIndex={0} role="region" aria-label="Table, scrollable">
+      <table className="w-full min-w-max text-left text-sm [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-stone-600 [&_thead]:bg-stone-50 [&_tbody_tr]:border-t [&_tbody_tr]:border-stone-100 [&_tbody_tr:hover]:bg-stone-50/60">
         {children}
       </table>
     </div>

@@ -37,6 +37,7 @@ export const router = createBrowserRouter([
             element: guard(RequireAuth, page(() => import('@/features/account/AccountLayout'))),
             children: [
               { index: true, element: page(() => import('@/features/account/ProfilePage')) },
+              { path: 'dashboard', element: page(() => import('@/features/account/DashboardPage')) },
               { path: 'orders', element: page(() => import('@/features/account/OrdersPage')) },
               { path: 'orders/:id', element: page(() => import('@/features/account/OrderDetailPage')) },
               { path: 'returns', element: page(() => import('@/features/returns/ReturnsPage')) },

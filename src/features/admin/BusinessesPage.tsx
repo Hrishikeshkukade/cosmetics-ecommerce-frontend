@@ -65,7 +65,7 @@ export default function BusinessesPage() {
         <div className="flex flex-wrap items-end justify-between gap-3 px-2 pt-2">
           <Tabs value={tab} onChange={(status) => go({ status })} items={TABS.map((t) => ({ ...t, count: s ? (t.value === 'ALL' ? s.total : s[t.value]) : undefined }))} />
           <div className="relative mb-2 mr-2 w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-500" />
             <input
               type="search" value={search}
               onChange={(e) => { setSearch(e.target.value); if (page) go({ page: 0 }); }}
@@ -106,7 +106,7 @@ export default function BusinessesPage() {
                         </>
                       ) : '—'}
                     </td>
-                    <td className="font-mono text-xs">{b.gstin ?? <span className="font-sans text-stone-400">Not given</span>}</td>
+                    <td className="font-mono text-xs">{b.gstin ?? <span className="font-sans text-stone-500">Not given</span>}</td>
                     <td className="text-stone-600">{formatDate(b.submittedAt)}</td>
                     <td><VerificationBadge status={b.verificationStatus} /></td>
                   </tr>

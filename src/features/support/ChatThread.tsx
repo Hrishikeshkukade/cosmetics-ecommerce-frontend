@@ -43,12 +43,12 @@ export function ChatThread({ chat, mine, emptyText, placeholder = 'Type a messag
             const own = mine(m);
             return (
               <div key={m.id}>
-                {showDay && <p className="my-3 text-center text-xs font-medium text-stone-400">{day}</p>}
+                {showDay && <p className="my-3 text-center text-xs font-medium text-stone-500">{day}</p>}
                 <div className={cn('flex', own ? 'justify-end' : 'justify-start')}>
                   <div className={cn('max-w-[80%] rounded-2xl px-4 py-2.5 shadow-sm', own ? 'rounded-br-md bg-brand-800 text-white' : 'rounded-bl-md border border-stone-200 bg-white text-stone-800')}>
                     {!own && <p className="mb-0.5 text-xs font-semibold text-brand-700">{m.senderType === 'ADMIN' ? 'Shree Samarth team' : m.senderName}</p>}
                     <p className="whitespace-pre-wrap break-words text-sm">{m.message}</p>
-                    <p className={cn('mt-1 text-right text-[11px]', own ? 'text-brand-200' : 'text-stone-400')}>{formatTime(m.timestamp)}</p>
+                    <p className={cn('mt-1 text-right text-[11px]', own ? 'text-brand-200' : 'text-stone-500')}>{formatTime(m.timestamp)}</p>
                   </div>
                 </div>
               </div>

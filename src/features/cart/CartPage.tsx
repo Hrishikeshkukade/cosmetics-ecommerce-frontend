@@ -83,7 +83,7 @@ export default function CartPage() {
         </Button>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card className="divide-y divide-stone-100">
           {priced.lines.map((line) => {
             const short = line.stock < line.quantity;
@@ -99,7 +99,7 @@ export default function CartPage() {
                     <Link to={`/products/${line.productId}`} className="line-clamp-2 font-semibold text-stone-900 hover:text-brand-800">{line.name}</Link>
                     <p className="mt-1 text-sm text-stone-600">
                       {formatPrice(line.price)} each
-                      {line.mrp > line.price && <span className="ml-2 text-stone-400 line-through">{formatPrice(line.mrp)}</span>}
+                      {line.mrp > line.price && <span className="ml-2 text-stone-500 line-through">{formatPrice(line.mrp)}</span>}
                     </p>
                     {line.discountLabel && <p className="mt-0.5 text-xs font-medium text-brand-700">{line.discountLabel}</p>}
                     {minQty > 1 && <p className="mt-0.5 text-xs text-stone-500">Minimum order {minQty} units</p>}
@@ -113,7 +113,7 @@ export default function CartPage() {
                       <p className="mt-1 text-sm font-medium text-amber-700">Only {line.stock} available</p>
                     ) : null}
                   </div>
-                  <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-col sm:items-end">
                     <QuantityStepper size="sm" value={line.quantity} min={minQty} max={Math.max(line.stock, minQty)} onChange={(q) => cart.setQuantity(line.productId, q)} label={`Quantity of ${line.name}`} />
                     <p className="font-bold">{formatPrice(line.lineTotal)}</p>
                     <button type="button" onClick={() => cart.remove(line.productId)} className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-red-600">

@@ -114,7 +114,7 @@ export default function OrderDetailPage() {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
           <CardHeader title="Items" />
           <ul className="divide-y divide-stone-100">

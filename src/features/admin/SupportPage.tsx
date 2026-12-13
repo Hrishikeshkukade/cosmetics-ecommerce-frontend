@@ -80,7 +80,7 @@ export default function AdminSupportPage() {
                     <span className="block truncate text-sm font-semibold">{room.userName}</span>
                     <span className="block text-xs text-stone-500">{formatDateTime(room.lastMessageAt ?? room.createdAt)}</span>
                   </span>
-                  {room.unreadCount > 0 && selected?.id !== room.id && <span className="rounded-full bg-accent-500 px-2 py-0.5 text-xs font-bold text-white">{room.unreadCount}</span>}
+                  {room.unreadCount > 0 && selected?.id !== room.id && <span className="rounded-full bg-accent-700 px-2 py-0.5 text-xs font-bold text-white">{room.unreadCount}</span>}
                 </button>
               ))
             )}

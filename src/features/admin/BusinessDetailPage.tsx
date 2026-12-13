@@ -63,7 +63,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
       <dt className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</dt>
-      <dd className="mt-1 text-sm text-stone-900">{children || <span className="text-stone-400">Not given</span>}</dd>
+      <dd className="mt-1 text-sm text-stone-900">{children || <span className="text-stone-500">Not given</span>}</dd>
     </div>
   );
 }
@@ -202,7 +202,7 @@ export default function BusinessDetailPage() {
         title={b.businessName}
         description={<span className="inline-flex items-center gap-2"><VerificationBadge status={b.verificationStatus} />{BUSINESS_TYPE_LABEL[b.businessType]} · applied {formatDate(b.submittedAt)}</span>}
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Business details" description="Check these against the GST portal or the shop's documents." />
