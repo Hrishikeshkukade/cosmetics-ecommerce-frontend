@@ -4,7 +4,7 @@ The full project status, roadmap and owner to-do list live in the **backend repo
 `cosmetics-ecommerce-backend/docs/PROJECT_STATUS.md`. This file only lists what the frontend contains.
 **Update it (and the backend one) after every piece of work.**
 
-Last updated: after Phase 6 (notifications).
+Last updated: after Phase 7 (backend-only: no frontend change) and the free-scheme work.
 
 ## Areas
 | Area | Where | State |
@@ -15,6 +15,7 @@ Last updated: after Phase 6 (notifications).
 | Credit (customer) | `src/features/credit` | `/account/credit` (limit, outstanding, available, overdue, ledger). |
 | Admin | `src/features/admin` | Orders (new Packed / Out for delivery steps, history, invoice), returns (`ReturnsAdminPages.tsx`), credit (`CreditAdminPages.tsx`), products (GST % + HSN), businesses, pricing, inventory, imports, audit, team. |
 | Notifications | `src/components/layout/NotificationBell.tsx`, `features/admin/EmailLogPage.tsx` | Bell in the shop and admin headers (polls every 30 s), admin `/admin/email-log`. |
+| Free scheme | `ProductFormPage` (Scheme: buy / get free, both or neither), `cartReducer.freeUnits`, cart, checkout, product page, order detail pages | Done. Server decides and enforces stock (409); the UI does not clamp quantity to stock minus free units. |
 | Auth/session | `src/lib/session.ts`, `auth.tsx`, `http.ts` | Memory-only access token, silent refresh from the HttpOnly cookie. |
 
 ## Commands

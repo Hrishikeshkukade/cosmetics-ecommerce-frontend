@@ -154,6 +154,9 @@ export interface Product {
   ingredients?: string | null;
   gstPercent?: number | null;
   hsnCode?: string | null;
+  /** Free-quantity scheme: buy `schemeBuyQty`, get `schemeFreeQty` free (both set, or none). */
+  schemeBuyQty?: number | null;
+  schemeFreeQty?: number | null;
   isActive: boolean;
   isFeatured: boolean;
   viewCount: number;
@@ -162,6 +165,8 @@ export interface Product {
 }
 
 export interface ProductInput {
+  schemeBuyQty?: number | null;
+  schemeFreeQty?: number | null;
   gstPercent?: number | null;
   hsnCode?: string;
   name: string;
@@ -212,6 +217,8 @@ export interface OrderItem {
   price: number;
   subtotal: number;
   gstPercent?: number | null;
+  freeQuantity?: number | null;
+  mrp?: number | null;
 }
 
 export interface Order {

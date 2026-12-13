@@ -14,6 +14,7 @@ import { PriceTag, ProductGrid, StockLabel } from '@/components/product/ProductC
 import { useAddToCart, useSaveToggle } from '@/components/product/useProductActions';
 import { useSaved } from '@/features/account/SavedProvider';
 import { useCart } from '@/features/cart/CartProvider';
+import { freeUnits } from '@/features/cart/cartReducer';
 
 /** "Buy more, pay less" table; only shown when the price changes with quantity. */
 function PriceLadder({ steps, current }: { steps: PriceStep[]; current: number }) {
@@ -142,6 +143,12 @@ export default function ProductPage() {
               {pricing.data?.tierName ? ` · ${pricing.data.tierName} pricing` : ''}
             </p>
             {moq > 1 && <p className="mt-2 text-sm font-medium text-stone-700">Minimum order: {moq} units</p>}
+            {product.schemeBuyQty && product.schemeFreeQty && (
+              <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">
+                Scheme: buy {product.schemeBuyQty}, get {product.schemeFreeQty} free
+                {freeUnits({ schemeBuy: product.schemeBuyQty, schemeFree: product.schemeFreeQty }, inCart + quantity) > 0 && ` · ${freeUnits({ schemeBuy: product.schemeBuyQty, schemeFree: product.schemeFreeQty }, inCart + quantity)} free with ${inCart + quantity} units`}
+              </p>
+            )}
             <PriceLadder steps={pricing.data?.steps ?? []} current={inCart + quantity} />
             <div className="mt-4 flex items-center gap-3">
               <StockLabel stock={product.stockQuantity} className="text-sm" />

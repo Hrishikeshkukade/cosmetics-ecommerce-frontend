@@ -102,7 +102,7 @@ export default function AdminOrderDetailPage() {
                     </div>
                   </td>
                   <td className="text-right">{formatPrice(i.price)}</td>
-                  <td className="text-right">{i.quantity}</td>
+                  <td className="text-right">{i.quantity}{i.freeQuantity ? <span className="text-emerald-700"> + {i.freeQuantity} free</span> : null}</td>
                   <td className="text-right font-semibold">{formatPrice(i.subtotal)}</td>
                 </tr>
               ))}

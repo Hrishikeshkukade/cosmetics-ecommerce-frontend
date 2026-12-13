@@ -27,6 +27,8 @@ interface FormState {
   sku: string;
   lowStockThreshold: string;
   minOrderQuantity: string;
+  schemeBuyQty: string;
+  schemeFreeQty: string;
   imageUrl: string;
   categoryId: string;
   brandId: string;
@@ -46,6 +48,8 @@ const toForm = (p?: Product): FormState => ({
   sku: p?.sku ?? '',
   lowStockThreshold: p?.lowStockThreshold != null ? String(p.lowStockThreshold) : '',
   minOrderQuantity: p ? String(p.minOrderQuantity ?? 1) : '1',
+  schemeBuyQty: p?.schemeBuyQty ? String(p.schemeBuyQty) : '',
+  schemeFreeQty: p?.schemeFreeQty ? String(p.schemeFreeQty) : '',
   imageUrl: p?.imageUrl ?? '',
   categoryId: p?.category ? String(p.category.id) : '',
   brandId: p?.brand ? String(p.brand.id) : '',
@@ -72,6 +76,9 @@ function validate(f: FormState) {
   }
   const moq = Number(f.minOrderQuantity);
   if (!Number.isInteger(moq) || moq < 1 || moq > 10000) e.minOrderQuantity = 'Enter a whole number from 1 to 10,000';
+  const hasBuy = f.schemeBuyQty.trim() !== '', hasFree = f.schemeFreeQty.trim() !== '';
+  if (hasBuy !== hasFree) e.schemeBuyQty = 'Fill both scheme numbers, or leave both empty';
+  else if (hasBuy && (!(Number(f.schemeBuyQty) >= 1) || !(Number(f.schemeFreeQty) >= 1))) e.schemeBuyQty = 'Use whole numbers of 1 or more';
   if (!f.categoryId) e.categoryId = 'Choose a category';
   if (!f.brandId) e.brandId = 'Choose a brand';
   if (f.imageUrl && !/^https?:\/\/\S+$/.test(f.imageUrl.trim())) e.imageUrl = 'Enter a full link starting with https://';
@@ -186,6 +193,8 @@ function ProductForm({ product, breaks }: { product?: Product; breaks: PriceBrea
       sku: form.sku.trim() || undefined,
       lowStockThreshold: form.lowStockThreshold ? Number(form.lowStockThreshold) : null,
       minOrderQuantity: Number(form.minOrderQuantity),
+      schemeBuyQty: form.schemeBuyQty.trim() ? Number(form.schemeBuyQty) : null,
+      schemeFreeQty: form.schemeFreeQty.trim() ? Number(form.schemeFreeQty) : null,
       imageUrl: form.imageUrl.trim() || undefined,
       categoryId: Number(form.categoryId),
       brandId: Number(form.brandId),
@@ -236,6 +245,8 @@ function ProductForm({ product, breaks }: { product?: Product; breaks: PriceBrea
             </Field>
             <Field label="Size" hint="e.g. 1 L, 500 ml, Pack of 12">{(p) => <Input {...p} value={form.size} onChange={update('size')} />}</Field>
             <Field label="Weight" hint="e.g. 1.05 kg">{(p) => <Input {...p} value={form.weight} onChange={update('weight')} />}</Field>
+            <Field label="Scheme: buy" hint="e.g. 12 (leave empty for no scheme)" error={errors.schemeBuyQty}>{(p) => <Input {...p} type="number" min={1} step={1} value={form.schemeBuyQty} onChange={update('schemeBuyQty')} />}</Field>
+            <Field label="Scheme: get free" hint="e.g. 12 free for every 12 bought">{(p) => <Input {...p} type="number" min={1} step={1} value={form.schemeFreeQty} onChange={update('schemeFreeQty')} />}</Field>
             <Field label="GST %" hint="Prices include GST; the invoice splits it out. Usually 18." error={errors.gstPercent}>{(p) => <Input {...p} type="number" min={0} max={28} step="0.01" value={form.gstPercent} onChange={update('gstPercent')} />}</Field>
             <Field label="HSN code" hint="Printed on the invoice." error={errors.hsnCode}>{(p) => <Input {...p} maxLength={10} value={form.hsnCode} onChange={update('hsnCode')} />}</Field>
             <Field label="Ingredients" className="sm:col-span-2" error={errors.ingredients}>

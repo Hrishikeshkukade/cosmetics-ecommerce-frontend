@@ -15,4 +15,4 @@ but must still reflect new commands, folders and conventions). Commit and push b
 
 Frontend status file: `docs/PROJECT_STATUS.md` (this repo). Overall status: backend `docs/PROJECT_STATUS.md`.
 
-Status of this repo's areas (Phase 5 added: checkout payment choice, order history/invoice/returns, credit and returns pages for customer and admin, GST/HSN on the product form; e2e in `e2e/phase5`; Phase 6: notification bell in both headers, admin email log, e2e in `e2e/phase6`): auth/session (Phase 2, memory token + silent refresh), admin audit page, e2e walkthroughs in `e2e/phase4`, `e2e/security`, `e2e/phase5`.
+Status of this repo's areas (Phase 5 added: checkout payment choice, order history/invoice/returns, credit and returns pages for customer and admin, GST/HSN on the product form; e2e in `e2e/phase5`; Phase 6: notification bell in both headers, admin email log, e2e in `e2e/phase6`; free-scheme fields on the product form, "+N free" in cart/checkout/orders via `freeUnits` in `cartReducer.ts`; Phase 7 is backend-only): auth/session (Phase 2, memory token + silent refresh), admin audit page, e2e walkthroughs in `e2e/phase4`, `e2e/security`, `e2e/phase5`.

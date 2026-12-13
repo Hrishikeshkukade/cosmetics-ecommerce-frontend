@@ -11,7 +11,7 @@ import { useConfirm } from '@/components/ui/Overlay';
 import { useCart } from './CartProvider';
 import { useFreshCart } from './useFreshCart';
 import { useCartPricing } from './useCartPricing';
-import { minQtyOf } from './cartReducer';
+import { freeUnits, minQtyOf } from './cartReducer';
 
 export function OrderSummary({ children }: { children?: ReactNode }) {
   const totals = useCartPricing();
@@ -103,6 +103,8 @@ export default function CartPage() {
                     </p>
                     {line.discountLabel && <p className="mt-0.5 text-xs font-medium text-brand-700">{line.discountLabel}</p>}
                     {minQty > 1 && <p className="mt-0.5 text-xs text-stone-500">Minimum order {minQty} units</p>}
+                    {freeUnits(line, line.quantity) > 0 && <p className="mt-0.5 text-xs font-semibold text-emerald-700">+ {freeUnits(line, line.quantity)} free with this order</p>}
+                    {line.schemeBuy && line.schemeFree && freeUnits(line, line.quantity) === 0 && <p className="mt-0.5 text-xs text-emerald-700">Scheme: buy {line.schemeBuy}, get {line.schemeFree} free</p>}
                     {line.stock <= 0 ? (
                       <p className="mt-1 text-sm font-medium text-red-600">Out of stock — remove to continue</p>
                     ) : short && line.stock < minQty ? (

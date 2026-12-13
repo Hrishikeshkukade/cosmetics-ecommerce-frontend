@@ -13,7 +13,14 @@ export interface CartLine {
   quantity: number;
   /** Minimum units per order. Missing on carts saved before it existed. */
   minQty?: number;
+  /** Free-quantity scheme of the product: for every schemeBuy units, schemeFree come free. */
+  schemeBuy?: number | null;
+  schemeFree?: number | null;
 }
+
+/** Free units a purchase of `quantity` earns under the product's scheme (mirrors Product.freeUnitsFor in the backend). */
+export const freeUnits = (scheme: { schemeBuy?: number | null; schemeFree?: number | null }, quantity: number) =>
+  scheme.schemeBuy && scheme.schemeFree && scheme.schemeBuy > 0 ? Math.floor(quantity / scheme.schemeBuy) * scheme.schemeFree : 0;
 
 export const minQtyOf = (line: Pick<CartLine, 'minQty'>) => Math.max(1, line.minQty ?? 1);
 
@@ -40,6 +47,8 @@ const lineFrom = (product: Product, quantity: number): CartLine => ({
   mrp: product.price,
   stock: product.stockQuantity,
   minQty: Math.max(1, product.minOrderQuantity ?? 1),
+  schemeBuy: product.schemeBuyQty,
+  schemeFree: product.schemeFreeQty,
   quantity: clampQty(quantity, product.stockQuantity, Math.max(1, product.minOrderQuantity ?? 1)),
 });
 

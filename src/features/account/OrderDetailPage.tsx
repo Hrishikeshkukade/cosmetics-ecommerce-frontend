@@ -123,7 +123,7 @@ export default function OrderDetailPage() {
                 <ProductImage src={item.productImage} alt={item.productName} className="size-14 shrink-0 rounded-lg border border-stone-200" />
                 <div className="min-w-0 flex-1">
                   <Link to={`/products/${item.productId}`} className="line-clamp-2 font-medium hover:text-brand-800">{item.productName}</Link>
-                  <p className="text-sm text-stone-500">{item.quantity} × {formatPrice(item.price)}</p>
+                  <p className="text-sm text-stone-500">{item.quantity} × {formatPrice(item.price)}{item.freeQuantity ? ` + ${item.freeQuantity} free` : ''}</p>
                 </div>
                 <p className="font-semibold">{formatPrice(item.subtotal)}</p>
               </li>

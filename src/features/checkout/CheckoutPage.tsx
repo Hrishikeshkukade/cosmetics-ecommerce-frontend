@@ -14,6 +14,7 @@ import { Field, FormAlert, Input, Select, Textarea } from '@/components/ui/Form'
 import { ProductImage } from '@/components/ui/Controls';
 import { EmptyState, PageSpinner } from '@/components/ui/Feedback';
 import { useCart } from '@/features/cart/CartProvider';
+import { freeUnits } from '@/features/cart/cartReducer';
 import { OrderSummary } from '@/features/cart/CartPage';
 import { useFreshCart } from '@/features/cart/useFreshCart';
 import { useCartPricing } from '@/features/cart/useCartPricing';
@@ -208,7 +209,7 @@ function CheckoutForm({ profile, onPlaced }: { profile?: User; onPlaced: () => v
               <ProductImage src={l.imageUrl} alt={l.name} className="size-12 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{l.name}</p>
-                <p className="text-xs text-stone-500">{l.quantity} × {formatPrice(l.price)}</p>
+                <p className="text-xs text-stone-500">{l.quantity} × {formatPrice(l.price)}{freeUnits(l, l.quantity) > 0 ? ` + ${freeUnits(l, l.quantity)} free` : ''}</p>
               </div>
               <p className="text-sm font-semibold">{formatPrice(l.lineTotal)}</p>
             </div>
