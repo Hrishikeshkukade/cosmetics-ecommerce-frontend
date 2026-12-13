@@ -4,7 +4,7 @@ The full project status, roadmap and owner to-do list live in the **backend repo
 `cosmetics-ecommerce-backend/docs/PROJECT_STATUS.md`. This file only lists what the frontend contains.
 **Update it (and the backend one) after every piece of work.**
 
-Last updated: after Phase 12: frontend CI added (`.github/workflows/ci.yml`); deploy steps are in backend `docs/RUNBOOK.md` (Vercel: set `VITE_API_BASE_URL` and `VITE_WS_URL`, redeploy).
+Last updated: after Phase 12: frontend CI added (`.github/workflows/ci.yml`); deploy steps are in backend `docs/DEPLOY_GUIDE.md` (click-by-click) and `docs/RUNBOOK.md` (Vercel: set `VITE_API_BASE_URL` and `VITE_WS_URL`, redeploy).
 
 ## Areas
 | Area | Where | State |
