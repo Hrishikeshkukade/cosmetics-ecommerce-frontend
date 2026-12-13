@@ -4,7 +4,7 @@ The full project status, roadmap and owner to-do list live in the **backend repo
 `cosmetics-ecommerce-backend/docs/PROJECT_STATUS.md`. This file only lists what the frontend contains.
 **Update it (and the backend one) after every piece of work.**
 
-Last updated: after Phase 10 (dashboards, search suggestions, accessibility).
+Last updated: after Phase 10 and the load test (backend `loadtest/`, no frontend change needed).
 
 ## Areas
 | Area | Where | State |
